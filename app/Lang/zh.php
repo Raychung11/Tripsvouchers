@@ -302,11 +302,13 @@ return [
         'gte'      => ':field 至少为 :min。',
     ],
     'chat' => [
-        'title'       => 'AI 导游',
-        'placeholder' => '问我关于 Terengganu、美食、景点……',
-        'welcome'     => '👋 欢迎来到 Terengganu!我是您的 AI 导游,可询问景点、美食与优惠券。',
-        'send'        => '发送',
-        'voucher_cta' => '领取优惠券',
+        'title'           => 'AI 导游',
+        'placeholder'     => '问我关于 Terengganu、美食、景点……',
+        'welcome'         => '👋 欢迎来到 Terengganu!我是您的 AI 导游,可询问景点、美食与优惠券。',
+        'send'            => '发送',
+        'voucher_cta'     => '领取优惠券',
+        'whatsapp_cta'    => 'WhatsApp 咨询',
+        'escalate_prompt' => '想要与我们的客服联系?',
     ],
     'for_merchants' => [
         'meta_title'     => '成为商家伙伴',

@@ -1,6 +1,6 @@
 <?php /** @var array $company */ /** @var array $pricing */
-$sub    = number_format((float) ($pricing['subscription_fee'] ?? 150), 0);
-$fee    = number_format((float) ($pricing['redemption_fee'] ?? 1.5), 2);
+$sub    = number_format((float) ($pricing['subscription_fee'] ?? 250), 0);
+$fee    = number_format((float) ($pricing['redemption_fee'] ?? 2.00), 2);
 $wallet = number_format((float) ($pricing['wallet_min'] ?? 100), 0);
 ?>
 <div class="container-md" style="max-width:780px; margin:0 auto;">

@@ -302,11 +302,13 @@ return [
         'gte'      => 'The :field must be at least :min.',
     ],
     'chat' => [
-        'title'       => 'AI Tour Guide',
-        'placeholder' => 'Ask me about Terengganu, food, attractions…',
-        'welcome'     => '👋 Welcome to Terengganu! I’m your AI Tour Guide. Ask me anything about local attractions, food and tourism vouchers.',
-        'send'        => 'Send',
-        'voucher_cta' => 'Claim voucher',
+        'title'           => 'AI Tour Guide',
+        'placeholder'     => 'Ask me about Terengganu, food, attractions…',
+        'welcome'         => '👋 Welcome to Terengganu! I’m your AI Tour Guide. Ask me anything about local attractions, food and tourism vouchers.',
+        'send'            => 'Send',
+        'voucher_cta'     => 'Claim voucher',
+        'whatsapp_cta'    => 'Chat on WhatsApp',
+        'escalate_prompt' => 'Need to speak to a person?',
     ],
     'for_merchants' => [
         'meta_title'     => 'Become a Merchant Partner',

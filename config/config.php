@@ -59,8 +59,9 @@ return [
     'key'       => env('APP_KEY', ''),
 
     'pricing' => [
-        'subscription_fee'  => (float) env('SUBSCRIPTION_ANNUAL_FEE', 150),
-        'redemption_fee'    => (float) env('VOUCHER_REDEMPTION_FEE', 1.50),
+        // Match the Merchant Sales Handbook: RM250 annual + RM2 per redemption.
+        'subscription_fee'  => (float) env('SUBSCRIPTION_ANNUAL_FEE', 250),
+        'redemption_fee'    => (float) env('VOUCHER_REDEMPTION_FEE', 2.00),
         'wallet_min'        => (float) env('WALLET_MIN_BALANCE', 100),
         'wallet_min_reload' => (float) env('WALLET_MIN_RELOAD', 100),
     ],

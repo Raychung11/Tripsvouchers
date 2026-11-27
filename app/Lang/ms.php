@@ -302,11 +302,13 @@ return [
         'gte'      => ':field mestilah sekurang-kurangnya :min.',
     ],
     'chat' => [
-        'title'       => 'Pemandu Pelancong AI',
-        'placeholder' => 'Tanya tentang Terengganu, makanan, tarikan…',
-        'welcome'     => '👋 Selamat datang ke Terengganu! Saya Pemandu AI anda. Tanya tentang tarikan, makanan dan baucar.',
-        'send'        => 'Hantar',
-        'voucher_cta' => 'Tuntut baucar',
+        'title'           => 'Pemandu Pelancong AI',
+        'placeholder'     => 'Tanya tentang Terengganu, makanan, tarikan…',
+        'welcome'         => '👋 Selamat datang ke Terengganu! Saya Pemandu AI anda. Tanya tentang tarikan, makanan dan baucar.',
+        'send'            => 'Hantar',
+        'voucher_cta'     => 'Tuntut baucar',
+        'whatsapp_cta'    => 'Sembang di WhatsApp',
+        'escalate_prompt' => 'Mahu bercakap dengan pekerja kami?',
     ],
     'for_merchants' => [
         'meta_title'     => 'Sertai sebagai Peniaga',
