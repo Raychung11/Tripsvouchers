@@ -19,14 +19,14 @@ class SubscriptionController extends Controller
             'title'    => __('merchant.subscription'),
             'merchant' => $merchant,
             'sub'      => $sub,
-            'fee'      => (float) config('config.pricing.subscription_fee', 150),
+            'fee'      => (float) config('config.pricing.subscription_fee', 250),
         ]);
     }
 
     public function pay(array $params): void
     {
         $merchant = Merchant::findByUserId((int) Auth::id());
-        $fee = (float) config('config.pricing.subscription_fee', 150);
+        $fee = (float) config('config.pricing.subscription_fee', 250);
 
         $subId = Database::insert(
             'INSERT INTO merchant_subscriptions (merchant_id, annual_fee, payment_status, status) VALUES (?, ?, "pending", "pending")',

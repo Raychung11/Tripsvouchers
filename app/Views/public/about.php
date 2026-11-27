@@ -1,6 +1,18 @@
+<?php
+$banner = \App\Models\Setting::get('hero_about_image');
+$introHtml = \App\Models\Setting::get('intro_about_html');
+?>
+<?php if ($banner): ?>
+  <div class="page-banner mb-3" style="background-image: url('<?= e(asset_or_upload($banner)) ?>');"></div>
+<?php endif; ?>
+
 <div class="container-md" style="margin: 0 auto;">
   <h1><?= e(__('app.name')) ?></h1>
   <p class="text-muted"><?= e(__('app.tagline')) ?></p>
+
+  <?php if ($introHtml): ?>
+    <div class="card"><?= $introHtml /* admin-controlled HTML */ ?></div>
+  <?php endif; ?>
 
   <div class="card">
     <h2 class="mt-0">Core Value</h2>
@@ -20,9 +32,13 @@
     </div>
     <div class="card">
       <h3 class="mt-0">For Merchants</h3>
+      <?php
+        $subFee = number_format((float) config('config.pricing.subscription_fee', 250), 0);
+        $redFee = number_format((float) config('config.pricing.redemption_fee', 2.00), 2);
+      ?>
       <ul>
-        <li>Annual subscription RM150</li>
-        <li>Wallet system, RM1.50 per redemption</li>
+        <li>Annual subscription RM<?= e($subFee) ?></li>
+        <li>Wallet system, RM<?= e($redFee) ?> per redemption</li>
         <li>QR scanner + manual entry</li>
         <li>Marketing assets &amp; analytics</li>
       </ul>

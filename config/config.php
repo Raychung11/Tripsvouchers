@@ -59,8 +59,9 @@ return [
     'key'       => env('APP_KEY', ''),
 
     'pricing' => [
-        'subscription_fee'  => (float) env('SUBSCRIPTION_ANNUAL_FEE', 150),
-        'redemption_fee'    => (float) env('VOUCHER_REDEMPTION_FEE', 1.50),
+        // Match the Merchant Sales Handbook: RM250 annual + RM2 per redemption.
+        'subscription_fee'  => (float) env('SUBSCRIPTION_ANNUAL_FEE', 250),
+        'redemption_fee'    => (float) env('VOUCHER_REDEMPTION_FEE', 2.00),
         'wallet_min'        => (float) env('WALLET_MIN_BALANCE', 100),
         'wallet_min_reload' => (float) env('WALLET_MIN_RELOAD', 100),
     ],
@@ -77,8 +78,35 @@ return [
         'model'   => env('OPENAI_MODEL', 'gpt-4o-mini'),
     ],
 
+    // Meta (Facebook) Marketing API — sync ad performance + WhatsApp clicks
+    // into the admin dashboard. Falls back to demo data if no token is set.
+    'meta' => [
+        'access_token'   => env('META_ACCESS_TOKEN', ''),
+        'ad_account_id'  => env('META_AD_ACCOUNT_ID', ''),     // numeric, no `act_` prefix
+        'api_version'    => env('META_API_VERSION', 'v21.0'),
+        // Secret used to authorise GET /admin/meta/sync from a cron job
+        'cron_token'     => env('META_CRON_TOKEN', ''),
+    ],
+
     'lang' => [
-        'default'   => env('DEFAULT_LANG', 'en'),
+        'default'   => env('DEFAULT_LANG', 'ms'),
         'available' => ['en', 'zh', 'ms'],
+    ],
+
+    // Company / contact info shown in the footer, contact page,
+    // and any legal copy. Edit here once and it propagates everywhere.
+    'company' => [
+        'name'        => 'SLV Group Sdn Bhd',
+        'reg_no'      => env('COMPANY_REG_NO', '202301-XXXXXX'),
+        'address'     => env('COMPANY_ADDRESS', 'Kuala Lumpur, Malaysia'),
+        'email'       => env('COMPANY_EMAIL', 'support@slvgroup.my'),
+        'phone'       => env('COMPANY_PHONE', '+60 3-1234 5678'),
+        // Digits only, used to build wa.me URLs
+        'whatsapp'    => env('COMPANY_WHATSAPP', '60123456789'),
+        'social' => [
+            'facebook'  => env('SOCIAL_FACEBOOK',  'https://facebook.com/slvgroup'),
+            'instagram' => env('SOCIAL_INSTAGRAM', 'https://instagram.com/slvgroup'),
+            'tiktok'    => env('SOCIAL_TIKTOK',    'https://tiktok.com/@slvgroup'),
+        ],
     ],
 ];
