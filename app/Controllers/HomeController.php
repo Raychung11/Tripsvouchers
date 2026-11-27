@@ -42,8 +42,8 @@ class HomeController extends Controller
             'stats'    => $stats,
             'featured' => $featured,
             'pricing'  => [
-                'subscription' => (float) config('config.pricing.subscription_fee', 150),
-                'redemption'   => (float) config('config.pricing.redemption_fee', 1.50),
+                'subscription' => (float) config('config.pricing.subscription_fee', 250),
+                'redemption'   => (float) config('config.pricing.redemption_fee', 2.00),
                 'wallet_min'   => (float) config('config.pricing.wallet_min', 100),
             ],
         ]);

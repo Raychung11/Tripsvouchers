@@ -32,9 +32,13 @@ $introHtml = \App\Models\Setting::get('intro_about_html');
     </div>
     <div class="card">
       <h3 class="mt-0">For Merchants</h3>
+      <?php
+        $subFee = number_format((float) config('config.pricing.subscription_fee', 250), 0);
+        $redFee = number_format((float) config('config.pricing.redemption_fee', 2.00), 2);
+      ?>
       <ul>
-        <li>Annual subscription RM150</li>
-        <li>Wallet system, RM1.50 per redemption</li>
+        <li>Annual subscription RM<?= e($subFee) ?></li>
+        <li>Wallet system, RM<?= e($redFee) ?> per redemption</li>
         <li>QR scanner + manual entry</li>
         <li>Marketing assets &amp; analytics</li>
       </ul>

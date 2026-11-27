@@ -38,7 +38,7 @@
   <div class="login-card">
     <span class="login-eyebrow"><?= e(__('nav.merchant_portal')) ?></span>
     <h1 class="login-title"><?= e(__('merchant.login_title')) ?></h1>
-    <p class="login-subtitle"><?= e(__('merchant.register_subtitle', ['fee' => number_format((float) config('config.pricing.redemption_fee', 1.5), 2)])) ?></p>
+    <p class="login-subtitle"><?= e(__('merchant.register_subtitle', ['fee' => number_format((float) config('config.pricing.redemption_fee', 2.00), 2)])) ?></p>
 
     <form method="post" action="<?= e(url('/merchant/login')) ?>">
       <?= csrf_field() ?>
