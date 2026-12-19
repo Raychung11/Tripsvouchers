@@ -1,269 +1,436 @@
 <?php
-/** @var array $campaigns */
-$heroImg   = \App\Models\Setting::get('hero_home_image');
+/**
+ * Home — mobile-first "wallet app" layout.
+ *
+ * Gradient header (language + search + offer summary), a white shortcut card,
+ * info tiles, a swipeable banner carousel, icon rows, section cards and a
+ * help block. Data comes only from the existing $campaigns list plus the same
+ * public merchant listing the /merchants page uses.
+ *
+ * @var array $campaigns
+ */
+require_once SLV_ROOT . '/app/Views/partials/ui_icons.php';
+
 $introHtml = \App\Models\Setting::get('intro_home_html');
 $signedIn  = !empty($_SESSION['visitor_phone_last9']);
+$lang      = \App\Core\Lang::current();
+$backUrl   = urlencode($_SERVER['REQUEST_URI'] ?? '/');
 
-$heroStyle = 'margin: -24px -16px 24px; border-radius: 0;';
-if ($heroImg) {
-    $heroStyle .= ' background-image: linear-gradient(135deg, rgba(13,71,161,.78) 0%, rgba(9,52,121,.62) 60%, rgba(6,36,89,.78) 100%), url('
-                . e(asset_or_upload($heroImg)) . '); background-size: cover; background-position: center;';
+$languages = [
+    'ms' => ['flag' => '🇲🇾', 'short' => 'BM'],
+    'en' => ['flag' => '🇬🇧', 'short' => 'EN'],
+    'zh' => ['flag' => '🇨🇳', 'short' => '中文'],
+];
+$curLang = $languages[$lang] ?? $languages['ms'];
+
+$campaigns = $campaigns ?? [];
+$count     = count($campaigns);
+$maxValue  = 0.0;
+$types     = [];
+$areas     = [];
+foreach ($campaigns as $c) {
+    $maxValue = max($maxValue, (float) $c['voucher_value']);
+    $types[$c['voucher_type']] = ($types[$c['voucher_type']] ?? 0) + 1;
+    $area = trim((string) ($c['location_name'] ?? ''));
+    if ($area !== '') {
+        $key = (string) ($c['location_slug'] ?? $area);
+        if (!isset($areas[$key])) {
+            $areas[$key] = ['name' => $area, 'n' => 0];
+        }
+        $areas[$key]['n']++;
+    }
 }
+arsort($types);
+uasort($areas, fn ($a, $b) => $b['n'] <=> $a['n']);
+
+try {
+    $partnerCount = count(\App\Models\Merchant::publicListing());
+} catch (\Throwable) {
+    $partnerCount = 0;
+}
+
+$featured = $campaigns[0] ?? null;
+$banners  = array_slice($campaigns, 0, 6);
+$forYou   = array_slice($campaigns, 1, 3);
+$rest     = array_slice($campaigns, 0, 16);
+
+// Banner palettes (index-based so neighbours differ)
+$palettes = [
+    ['#1E3FD8', '#6A4CFF'],
+    ['#0E7C86', '#1FB58F'],
+    ['#C2410C', '#F59E0B'],
+    ['#7C2D92', '#E0457B'],
+    ['#0D47A1', '#2BA3E0'],
+    ['#14532D', '#4CAF50'],
+];
+$tints = ['tint-orange', 'tint-violet', 'tint-blue', 'tint-green', 'tint-pink', 'tint-teal'];
+$areaUrl = fn (string $key) => url('/campaigns') . '?area=' . rawurlencode($key);
+$typeUrl = fn (string $t) => url('/campaigns') . '?type=' . rawurlencode($t);
 ?>
-<style>
-  /* ── Visitor action cards (Claim / Find) ────────────────────────────── */
-  .v-actions {
-    display: grid; gap: 14px; margin: -8px 0 24px;
-    grid-template-columns: 1fr;
-  }
-  @media (min-width: 720px) { .v-actions { grid-template-columns: 1fr 1fr; gap: 18px; } }
 
-  .v-action {
-    display: flex; align-items: center; gap: 16px;
-    background: #fff; border: 1px solid var(--c-border);
-    border-radius: 16px; padding: 18px 20px;
-    text-decoration: none; color: var(--c-text);
-    box-shadow: 0 4px 18px rgba(15,23,42,.06);
-    transition: transform .15s ease, box-shadow .2s ease, border-color .15s ease;
-    position: relative; overflow: hidden;
-  }
-  .v-action:hover, .v-action:focus-visible {
-    transform: translateY(-2px); text-decoration: none; outline: none;
-    box-shadow: 0 10px 28px rgba(15,23,42,.10);
-  }
-  .v-action::after {
-    content: ''; position: absolute; right: -40px; top: -40px;
-    width: 140px; height: 140px; border-radius: 50%; opacity: .12;
-    pointer-events: none;
-  }
-  .v-action.claim { border-color: rgba(102,187,106,.5); }
-  .v-action.claim::after { background: var(--c-accent, #66BB6A); }
-  .v-action.claim:hover { border-color: var(--c-accent, #66BB6A); }
-  .v-action.find  { border-color: rgba(13,71,161,.5); }
-  .v-action.find::after  { background: var(--c-primary, #0D47A1); }
-  .v-action.find:hover  { border-color: var(--c-primary, #0D47A1); }
+<div class="w-home">
 
-  .v-action .icon {
-    flex-shrink: 0; width: 56px; height: 56px; border-radius: 14px;
-    display: grid; place-items: center; font-size: 1.7rem;
-  }
-  .v-action.claim .icon { background: linear-gradient(135deg,#F0FFF4,#DCFCE7); }
-  .v-action.find  .icon { background: linear-gradient(135deg,#EAF6FF,#BAE6FD); }
+  <!-- ── Gradient header ─────────────────────────────────────────── -->
+  <section class="w-head">
+    <div class="w-head-glow" aria-hidden="true"></div>
 
-  .v-action .body { flex: 1; min-width: 0; }
-  .v-action .title { font-size: 1.1rem; font-weight: 700; margin: 0 0 2px; line-height: 1.2; }
-  .v-action .sub { color: var(--c-muted); font-size: .9rem; margin: 0; line-height: 1.4; }
-  .v-action .arrow { color: var(--c-muted); font-size: 1.4rem; flex-shrink: 0; transition: transform .15s ease; }
-  .v-action:hover .arrow { transform: translateX(4px); color: var(--c-text); }
+    <div class="w-head-slot" data-sticky-slot>
+    <div class="w-head-bar" data-sticky-bar>
+      <details class="w-lang" data-lang-dropdown>
+        <summary aria-label="<?= e(__('common.language')) ?>">
+          <span class="flag"><?= $curLang['flag'] ?></span>
+          <span class="short"><?= e($curLang['short']) ?></span>
+          <?= ui_icon('chevdown', 'sm') ?>
+        </summary>
+        <div class="lang-menu">
+          <?php foreach (['ms' => 'Bahasa Melayu', 'en' => 'English', 'zh' => '中文'] as $code => $label): ?>
+            <a href="<?= e(url('/lang/' . $code)) ?>?back=<?= e($backUrl) ?>"
+               class="lang-option <?= $lang === $code ? 'active' : '' ?>">
+              <span class="flag"><?= $languages[$code]['flag'] ?></span>
+              <span class="label"><?= e($label) ?></span>
+              <?php if ($lang === $code): ?><span class="check">✓</span><?php endif; ?>
+            </a>
+          <?php endforeach; ?>
+        </div>
+      </details>
 
-  .v-ai-link {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 8px 14px; border-radius: 999px;
-    background: rgba(15,23,42,.04); color: var(--c-text);
-    font-size: .9rem; font-weight: 500; text-decoration: none;
-    transition: background .15s ease;
-  }
-  .v-ai-link:hover { background: rgba(13,71,161,.12); text-decoration: none; }
-  .v-ai-wrap { text-align: center; margin: -10px 0 28px; }
-
-  /* ── Home campaigns grid (2 × up to 8 = 16 cards max) ──────────────── */
-  .hp-camps {
-    display: grid; gap: 14px;
-    grid-template-columns: 1fr;
-  }
-  @media (min-width: 720px) {
-    .hp-camps { grid-template-columns: 1fr 1fr; gap: 18px; }
-  }
-  .hp-camp {
-    display: flex; gap: 0; align-items: stretch;
-    background: #fff; border: 1px solid var(--c-border);
-    border-radius: 14px; overflow: hidden;
-    text-decoration: none; color: inherit;
-    box-shadow: 0 2px 10px rgba(15,23,42,.04);
-    transition: transform .15s ease, box-shadow .2s ease, border-color .15s ease;
-    min-height: 130px;
-  }
-  .hp-camp:hover {
-    text-decoration: none; transform: translateY(-2px);
-    box-shadow: 0 10px 24px rgba(15,23,42,.10);
-    border-color: var(--c-primary, #0D47A1);
-  }
-  .hp-camp .thumb {
-    flex-shrink: 0; width: 130px;
-    background-size: cover; background-position: center;
-    background-color: #e2e8f0; position: relative;
-  }
-  .hp-camp .thumb.fallback {
-    background-image:
-      radial-gradient(circle at 30% 30%, rgba(102,187,106,.7), transparent 60%),
-      linear-gradient(135deg, var(--c-primary, #0D47A1), var(--c-primary-dk, #093479));
-  }
-  .hp-camp .thumb::after {
-    content: ''; position: absolute; inset: 0;
-    background: linear-gradient(90deg, transparent 60%, rgba(255,255,255,.15));
-  }
-  .hp-camp .body {
-    flex: 1; min-width: 0;
-    padding: 14px 16px; display: flex; flex-direction: column;
-  }
-  .hp-camp .row1 {
-    display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; margin-bottom: 6px;
-  }
-  .hp-camp .row1 .pill { padding: 2px 8px; font-size: .68rem; }
-  .hp-camp .value { color: var(--c-primary-dk); font-weight: 800; font-size: 1.05rem; white-space: nowrap; }
-  .hp-camp h3 {
-    margin: 0 0 4px; font-size: .98rem; line-height: 1.3;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .hp-camp .meta { color: var(--c-muted); font-size: .82rem; margin: auto 0 0; }
-  @media (max-width: 480px) {
-    .hp-camp .thumb { width: 100px; }
-    .hp-camp .body { padding: 10px 12px; }
-  }
-  .hp-view-all {
-    text-align: center; margin: 18px 0 0;
-  }
-
-  /* ── How it works (compact, mobile-friendly) ───────────────────────── */
-  .hp-how {
-    display: grid; gap: 8px;
-    grid-template-columns: 1fr 1fr;
-  }
-  /* When there are exactly 3 items and we're at <720px, the 3rd spans both columns */
-  .hp-how .hp-how-item:nth-child(3):nth-last-child(1) { grid-column: 1 / -1; }
-  @media (min-width: 720px) {
-    .hp-how { grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .hp-how .hp-how-item:nth-child(3):nth-last-child(1) { grid-column: auto; }
-  }
-  .hp-how-item {
-    display: flex; align-items: center; gap: 10px;
-    background: #fff; border: 1px solid var(--c-border);
-    border-radius: 12px; padding: 10px 12px;
-    min-height: 56px;
-  }
-  .hp-how-item .num {
-    flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%;
-    background: linear-gradient(135deg, var(--c-primary, #0D47A1), var(--c-accent, #66BB6A));
-    color: #fff; display: grid; place-items: center;
-    font-weight: 800; font-size: .82rem;
-    box-shadow: 0 2px 6px rgba(13,71,161,.3);
-  }
-  .hp-how-item .txt {
-    font-size: .85rem; line-height: 1.3; color: var(--c-text);
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  @media (min-width: 720px) {
-    .hp-how-item { padding: 14px 16px; min-height: 72px; }
-    .hp-how-item .num { width: 34px; height: 34px; font-size: .95rem; }
-    .hp-how-item .txt { font-size: .95rem; }
-  }
-</style>
-
-<section class="hero" style="<?= $heroStyle ?>">
-  <div class="hero-content">
-    <h1><?= e(__('home.hero_title')) ?></h1>
-    <p><?= e(__('home.hero_subtitle')) ?></p>
-  </div>
-</section>
-
-<!-- ── Two primary visitor actions ─────────────────────────────────── -->
-<section class="v-actions" aria-label="<?= e(__('home.cta_claim') . ' / ' . __('home.cta_find')) ?>">
-  <a href="<?= e(url('/campaigns')) ?>" class="v-action claim">
-    <span class="icon">🎁</span>
-    <div class="body">
-      <p class="title"><?= e(__('home.cta_claim')) ?></p>
-      <p class="sub"><?= e(__('home.cta_claim_sub')) ?></p>
+      <form class="w-search" action="<?= e(url('/campaigns')) ?>" method="get" role="search">
+        <?= ui_icon('search') ?>
+        <input type="search" name="q" placeholder="<?= e(__('ui.search_placeholder')) ?>"
+               aria-label="<?= e(__('ui.search_placeholder')) ?>" autocomplete="off">
+        <span class="w-hot"><?= ui_icon('flame', 'sm') ?><?= e(__('ui.hot')) ?></span>
+      </form>
     </div>
-    <span class="arrow" aria-hidden="true">→</span>
-  </a>
-  <a href="<?= e(url($signedIn ? '/my/vouchers' : '/my')) ?>" class="v-action find">
-    <span class="icon">🎟</span>
-    <div class="body">
-      <p class="title"><?= e($signedIn ? __('visitor.your_vouchers') : __('home.cta_find')) ?></p>
-      <p class="sub"><?= e(__('home.cta_find_sub')) ?></p>
     </div>
-    <span class="arrow" aria-hidden="true">→</span>
-  </a>
-</section>
 
-<div class="v-ai-wrap">
-  <a href="<?= e(url('/chat')) ?>" class="v-ai-link">
-    💬 <?= e(__('home.cta_ai')) ?> →
-  </a>
-</div>
-
-<?php if ($introHtml): ?>
-  <section class="card mb-3" style="background:#fff;">
-    <?= $introHtml /* admin-controlled HTML, intentionally unescaped */ ?>
+    <div class="w-summary">
+      <div>
+        <div class="w-sum-label"><?= e(__('ui.live_offers_label')) ?></div>
+        <div class="w-sum-value"><?= e(__('ui.offers_count', ['n' => $count])) ?></div>
+        <?php if ($maxValue > 0): ?>
+          <div class="w-sum-sub"><?= e(__('ui.worth_up_to', ['amount' => rm($maxValue)])) ?></div>
+        <?php endif; ?>
+      </div>
+      <a class="w-sum-btn" href="<?= e(url($signedIn ? '/my/vouchers' : '/my')) ?>">
+        <?= e(__('ui.my_vouchers_btn')) ?> <?= ui_icon('chevron', 'sm') ?>
+      </a>
+    </div>
   </section>
-<?php endif; ?>
 
-<h2 class="mb-2"><?= e(__('campaign.list_title')) ?></h2>
-<?php if (empty($campaigns)): ?>
-  <div class="card text-center text-muted"><?= e(__('campaign.no_campaigns')) ?></div>
-<?php else:
-  $perPage = 16; // 2 columns × 8 rows
-  $shown = array_slice($campaigns, 0, $perPage);
-  $remaining = max(0, count($campaigns) - $perPage);
-?>
-  <div class="hp-camps">
-    <?php foreach ($shown as $c):
-      $hasBanner = !empty($c['banner_image']);
-      $thumbStyle = $hasBanner
-        ? 'background-image: url(\'' . e(asset_or_upload($c['banner_image'])) . '\');'
-        : '';
-    ?>
-      <a href="<?= e(url('/campaigns/' . $c['id'])) ?>" class="hp-camp">
-        <div class="thumb <?= $hasBanner ? '' : 'fallback' ?>" style="<?= $thumbStyle ?>"></div>
-        <div class="body">
-          <div class="row1">
-            <span class="pill pill-success"><?= e(__('campaign.types.' . $c['voucher_type'])) ?></span>
-            <span class="value"><?= e(rm($c['voucher_value'])) ?></span>
-          </div>
-          <h3><?= e($c['campaign_name']) ?></h3>
-          <p class="meta">
-            📍 <?= e($c['location_name'] ?? '—') ?>
-            <?php if (!empty($c['end_date'])): ?>
-              · <?= e(__('campaign.ends')) ?> <?= e($c['end_date']) ?>
-            <?php endif; ?>
-          </p>
+  <!-- ── Shortcut card ───────────────────────────────────────────── -->
+  <nav class="w-shortcuts" aria-label="<?= e(__('ui.shortcuts')) ?>">
+    <a href="<?= e(url('/campaigns')) ?>" class="w-sc">
+      <span class="w-sc-ico tint-orange"><?= ui_icon('gift') ?></span>
+      <span class="w-sc-lbl"><?= e(__('ui.sc_claim')) ?></span>
+    </a>
+    <a href="<?= e(url($signedIn ? '/my/vouchers' : '/my')) ?>" class="w-sc">
+      <span class="w-sc-ico tint-violet"><?= ui_icon('ticket') ?></span>
+      <span class="w-sc-lbl"><?= e(__('ui.sc_my')) ?></span>
+    </a>
+    <a href="<?= e(url('/chat')) ?>" class="w-sc">
+      <span class="w-sc-ico tint-blue"><?= ui_icon('chat') ?></span>
+      <span class="w-sc-lbl"><?= e(__('ui.sc_ai')) ?></span>
+    </a>
+    <a href="<?= e(url('/merchants')) ?>" class="w-sc">
+      <span class="w-sc-ico tint-green"><?= ui_icon('store') ?></span>
+      <span class="w-sc-lbl"><?= e(__('ui.sc_merchants')) ?></span>
+    </a>
+  </nav>
+
+  <!-- ── Info tiles ──────────────────────────────────────────────── -->
+  <section class="w-tiles">
+    <div class="w-tiles-col">
+      <a class="w-tile" href="<?= e(url('/about')) ?>">
+        <span class="w-tile-ico tint-orange"><?= ui_icon('compass') ?></span>
+        <span>
+          <strong><?= e(__('ui.how_tile_title')) ?></strong>
+          <small><?= e(__('ui.how_tile_sub')) ?></small>
+        </span>
+      </a>
+      <a class="w-tile" href="<?= e(url('/merchants')) ?>">
+        <span class="w-tile-ico tint-green"><?= ui_icon('store') ?></span>
+        <span>
+          <strong><?= e(__('ui.partners_title')) ?></strong>
+          <span class="w-chip"><?= e(__('ui.partners_count', ['n' => $partnerCount])) ?></span>
+        </span>
+      </a>
+    </div>
+
+    <?php if ($featured): ?>
+      <a class="w-tile w-tile-feature" href="<?= e(url('/campaigns/' . $featured['id'])) ?>">
+        <div class="w-feat-top">
+          <span class="w-feat-badge"><?= ui_icon(ui_type_icon((string) $featured['voucher_type'])) ?></span>
+          <span>
+            <small class="w-eyebrow"><?= e(__('ui.featured')) ?></small>
+            <strong class="w-clamp2"><?= e($featured['campaign_name']) ?></strong>
+          </span>
+        </div>
+        <div class="w-feat-box">
+          <span>
+            <small><?= e(__('ui.worth')) ?></small>
+            <strong><?= e(rm($featured['voucher_value'])) ?></strong>
+          </span>
+          <span class="w-round-btn"><?= ui_icon('arrow') ?></span>
         </div>
       </a>
-    <?php endforeach; ?>
-  </div>
+    <?php else: ?>
+      <a class="w-tile w-tile-feature" href="<?= e(url('/chat')) ?>">
+        <div class="w-feat-top">
+          <span class="w-feat-badge"><?= ui_icon('chat') ?></span>
+          <span><strong><?= e(__('nav.chat')) ?></strong></span>
+        </div>
+        <div class="w-feat-box">
+          <span><small><?= e(__('home.cta_ai')) ?></small></span>
+          <span class="w-round-btn"><?= ui_icon('arrow') ?></span>
+        </div>
+      </a>
+    <?php endif; ?>
+  </section>
 
-  <?php if ($remaining > 0): ?>
-    <div class="hp-view-all">
-      <a href="<?= e(url('/campaigns')) ?>" class="btn btn-outline">
-        <?= e(__('home.cta_browse')) ?> (+<?= $remaining ?>) →
+  <!-- ── Banner carousel ─────────────────────────────────────────── -->
+  <?php if (!empty($banners)): ?>
+    <section class="w-carousel" data-carousel aria-roledescription="carousel">
+      <div class="w-track" data-track>
+        <?php foreach ($banners as $i => $c):
+          [$g1, $g2] = $palettes[$i % count($palettes)];
+          $bg = 'linear-gradient(120deg,' . $g1 . ',' . $g2 . ')';
+          if (!empty($c['banner_image'])) {
+              $bg = 'linear-gradient(100deg,rgba(10,20,60,.82) 10%,rgba(10,20,60,.15) 75%),url(\'' . e(asset_or_upload($c['banner_image'])) . '\') center/cover';
+          }
+        ?>
+          <a class="w-slide" href="<?= e(url('/campaigns/' . $c['id'])) ?>" style="background:<?= $bg ?>;">
+            <span class="w-slide-art" aria-hidden="true"><?= ui_icon(ui_type_icon((string) $c['voucher_type'])) ?></span>
+            <span class="w-slide-body">
+              <span class="w-slide-type"><?= e(__('campaign.types.' . $c['voucher_type'])) ?></span>
+              <span class="w-slide-title"><?= e($c['campaign_name']) ?></span>
+              <?php if (!empty($c['location_name'])): ?>
+                <span class="w-slide-meta"><?= ui_icon('pin', 'sm') ?><?= e($c['location_name']) ?></span>
+              <?php endif; ?>
+              <span class="w-slide-cta"><?= e(__('ui.promo_claim')) ?> · <?= e(rm($c['voucher_value'])) ?></span>
+            </span>
+          </a>
+        <?php endforeach; ?>
+      </div>
+      <?php if (count($banners) > 1): ?>
+        <div class="w-dots" data-dots>
+          <?php foreach ($banners as $i => $c): ?>
+            <button type="button" class="<?= $i === 0 ? 'on' : '' ?>" aria-label="<?= $i + 1 ?>" data-dot="<?= $i ?>"></button>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </section>
+  <?php endif; ?>
+
+  <!-- ── Recommended (voucher types) ─────────────────────────────── -->
+  <section class="w-section-plain">
+    <div class="w-row-head">
+      <h2><?= e(__('ui.recommended')) ?></h2>
+      <a href="<?= e(url('/campaigns')) ?>" class="w-more"><?= e(__('ui.see_all')) ?> <?= ui_icon('chevron', 'sm') ?></a>
+    </div>
+    <div class="w-icon-row">
+      <?php $n = 0; foreach ($types as $t => $cnt): if ($n++ >= 3) break; ?>
+        <a href="<?= e($typeUrl((string) $t)) ?>" class="w-ir">
+          <span class="w-ir-ico <?= $tints[$n % count($tints)] ?>">
+            <?= ui_icon(ui_type_icon((string) $t)) ?>
+            <?php if ($n === 1): ?><span class="w-badge"><?= e(__('ui.hot_short')) ?></span><?php endif; ?>
+          </span>
+          <span class="w-ir-lbl"><?= e(__('campaign.types.' . $t)) ?></span>
+        </a>
+      <?php endforeach; ?>
+      <a href="<?= e(url('/chat')) ?>" class="w-ir">
+        <span class="w-ir-ico tint-blue"><?= ui_icon('chat') ?></span>
+        <span class="w-ir-lbl"><?= e(__('ui.sc_ai')) ?></span>
       </a>
     </div>
+  </section>
+
+  <!-- ── Explore by area ─────────────────────────────────────────── -->
+  <?php if (!empty($areas)): ?>
+    <section class="w-section-plain" id="areas">
+      <div class="w-row-head">
+        <h2><?= e(__('ui.areas')) ?></h2>
+      </div>
+      <div class="w-icon-row">
+        <?php $n = 0; foreach ($areas as $key => $a): if ($n++ >= 3) break; ?>
+          <a href="<?= e($areaUrl((string) $key)) ?>" class="w-ir">
+            <span class="w-ir-ico <?= $tints[($n + 2) % count($tints)] ?>"><?= ui_icon('pin') ?></span>
+            <span class="w-ir-lbl"><?= e($a['name']) ?></span>
+          </a>
+        <?php endforeach; ?>
+        <a href="<?= e(url('/campaigns')) ?>" class="w-ir">
+          <span class="w-ir-ico tint-gray"><?= ui_icon('menu') ?></span>
+          <span class="w-ir-lbl"><?= e(__('ui.more')) ?></span>
+        </a>
+      </div>
+    </section>
   <?php endif; ?>
-<?php endif; ?>
 
-<h2 class="mt-4 mb-2"><?= e(__('home.how_title')) ?></h2>
-<div class="hp-how">
-  <div class="hp-how-item">
-    <span class="num">1</span>
-    <span class="txt"><?= e(__('home.how_step1')) ?></span>
-  </div>
-  <div class="hp-how-item">
-    <span class="num">2</span>
-    <span class="txt"><?= e(__('home.how_step2')) ?></span>
-  </div>
-  <div class="hp-how-item">
-    <span class="num">3</span>
-    <span class="txt"><?= e(__('home.how_step3')) ?></span>
-  </div>
+  <?php if ($introHtml): ?>
+    <section class="w-card w-intro">
+      <?= $introHtml /* admin-controlled HTML, intentionally unescaped */ ?>
+    </section>
+  <?php endif; ?>
+
+  <!-- ── Vouchers for you ────────────────────────────────────────── -->
+  <?php if (!empty($forYou)): ?>
+    <section class="w-card">
+      <div class="w-card-head">
+        <span class="w-mini-ico tint-blue"><?= ui_icon('ticket', 'sm') ?></span>
+        <h2><?= e(__('ui.for_you')) ?></h2>
+      </div>
+      <div class="w-split">
+        <?php $big = $forYou[0]; ?>
+        <a class="w-cell w-cell-tall bg-mint" href="<?= e(url('/campaigns/' . $big['id'])) ?>">
+          <strong class="w-clamp2"><?= e($big['campaign_name']) ?></strong>
+          <small><?= e($big['location_name'] ?? '') ?> · <?= e(rm($big['voucher_value'])) ?></small>
+          <span class="w-pill-btn"><?= e(__('ui.claim')) ?></span>
+          <span class="w-cell-art" aria-hidden="true"><?= ui_icon(ui_type_icon((string) $big['voucher_type'])) ?></span>
+        </a>
+        <div class="w-split-col">
+          <?php foreach (array_slice($forYou, 1, 2) as $c): ?>
+            <a class="w-cell" href="<?= e(url('/campaigns/' . $c['id'])) ?>">
+              <strong class="w-clamp2"><?= e($c['campaign_name']) ?></strong>
+              <small><?= e(rm($c['voucher_value'])) ?></small>
+              <span class="w-link"><?= e(__('ui.claim')) ?> <?= ui_icon('chevron', 'sm') ?></span>
+              <span class="w-cell-art sm" aria-hidden="true"><?= ui_icon(ui_type_icon((string) $c['voucher_type'])) ?></span>
+            </a>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    </section>
+  <?php endif; ?>
+
+  <!-- ── All vouchers ────────────────────────────────────────────── -->
+  <section class="w-section-plain">
+    <div class="w-row-head">
+      <h2><?= e(__('ui.all_vouchers')) ?></h2>
+      <?php if ($count > count($rest)): ?>
+        <a href="<?= e(url('/campaigns')) ?>" class="w-more"><?= e(__('ui.more')) ?> (+<?= $count - count($rest) ?>) <?= ui_icon('chevron', 'sm') ?></a>
+      <?php endif; ?>
+    </div>
+    <?php if (empty($campaigns)): ?>
+      <div class="w-card text-center text-muted"><?= e(__('campaign.no_campaigns')) ?></div>
+    <?php else: ?>
+      <div class="w-list">
+        <?php foreach ($rest as $i => $c):
+          [$g1, $g2] = $palettes[$i % count($palettes)];
+          $thumb = !empty($c['banner_image'])
+              ? 'background-image:url(\'' . e(asset_or_upload($c['banner_image'])) . '\');'
+              : 'background:linear-gradient(135deg,' . $g1 . ',' . $g2 . ');';
+        ?>
+          <a href="<?= e(url('/campaigns/' . $c['id'])) ?>" class="w-li">
+            <span class="w-li-thumb" style="<?= $thumb ?>">
+              <?php if (empty($c['banner_image'])): ?><?= ui_icon(ui_type_icon((string) $c['voucher_type'])) ?><?php endif; ?>
+            </span>
+            <span class="w-li-body">
+              <span class="w-li-type"><?= e(__('campaign.types.' . $c['voucher_type'])) ?></span>
+              <strong class="w-clamp2"><?= e($c['campaign_name']) ?></strong>
+              <small>
+                <?= e($c['location_name'] ?? '—') ?>
+                <?php if (!empty($c['end_date'])): ?> · <?= e(__('campaign.ends')) ?> <?= e($c['end_date']) ?><?php endif; ?>
+              </small>
+            </span>
+            <span class="w-li-value"><?= e(rm($c['voucher_value'])) ?></span>
+          </a>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </section>
+
+  <!-- ── For merchants ───────────────────────────────────────────── -->
+  <section class="w-card">
+    <div class="w-card-head">
+      <span class="w-mini-ico tint-orange"><?= ui_icon('store', 'sm') ?></span>
+      <h2><?= e(__('ui.merchants_section')) ?></h2>
+    </div>
+    <div class="w-split">
+      <a class="w-cell w-cell-tall bg-sky" href="<?= e(url('/for-merchants')) ?>">
+        <strong><?= e(__('ui.grow_title')) ?></strong>
+        <small><?= e(__('ui.grow_sub')) ?></small>
+        <span class="w-pill-btn"><?= e(__('ui.join_now')) ?></span>
+        <span class="w-cell-art" aria-hidden="true"><?= ui_icon('chart') ?></span>
+      </a>
+      <div class="w-split-col">
+        <a class="w-cell" href="<?= e(url('/merchant/login')) ?>">
+          <strong><?= e(__('ui.merchant_signin_title')) ?></strong>
+          <small><?= e(__('ui.merchant_signin_sub')) ?></small>
+          <span class="w-link"><?= e(__('ui.sign_in')) ?> <?= ui_icon('chevron', 'sm') ?></span>
+          <span class="w-cell-art sm" aria-hidden="true"><?= ui_icon('scan') ?></span>
+        </a>
+        <a class="w-cell" href="<?= e(url('/merchant/register')) ?>">
+          <strong><?= e(__('ui.register_title')) ?></strong>
+          <small><?= e(__('ui.register_sub')) ?></small>
+          <span class="w-link"><?= e(__('ui.register')) ?> <?= ui_icon('chevron', 'sm') ?></span>
+          <span class="w-cell-art sm" aria-hidden="true"><?= ui_icon('plus') ?></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Need help? ──────────────────────────────────────────────── -->
+  <section class="w-section-plain">
+    <div class="w-row-head"><h2><?= e(__('ui.help_title')) ?></h2></div>
+    <div class="w-help">
+      <a class="w-help-tile" href="<?= e(url('/about')) ?>">
+        <strong><?= e(__('ui.faq')) ?></strong>
+        <span class="w-help-art" aria-hidden="true"><?= ui_icon('help') ?></span>
+      </a>
+      <a class="w-help-tile" href="<?= e(url('/chat')) ?>">
+        <strong><?= e(__('ui.chat_now')) ?></strong>
+        <span class="w-help-art" aria-hidden="true"><?= ui_icon('chat') ?></span>
+      </a>
+    </div>
+    <p class="w-fine"><?= e(__('ui.footer_note')) ?></p>
+  </section>
 </div>
 
-<div class="card mt-3 text-center">
-  <h3 class="mt-0"><?= e(__('home.merchant_cta')) ?></h3>
-  <div class="flex gap-1" style="justify-content:center; flex-wrap:wrap;">
-    <a href="<?= e(url('/for-merchants')) ?>" class="btn btn-primary btn-lg"><?= e(__('for_merchants.hero_cta_alt')) ?></a>
-    <a href="<?= e(url('/merchant/register')) ?>" class="btn btn-accent btn-lg"><?= e(__('auth.register')) ?></a>
-  </div>
-</div>
+<script>
+(function () {
+  // Carousel: sync dots with scroll position, tap a dot to jump, gentle autoplay.
+  var root = document.querySelector('[data-carousel]');
+  if (root) {
+    var track = root.querySelector('[data-track]');
+    var dots = root.querySelectorAll('[data-dot]');
+    var slides = track.children;
+    var idx = 0, timer = null;
+    function go(i) {
+      if (!slides[i]) return;
+      track.scrollTo({ left: slides[i].offsetLeft - track.offsetLeft - 16, behavior: 'smooth' });
+    }
+    track.addEventListener('scroll', function () {
+      var best = 0, bestD = Infinity;
+      for (var i = 0; i < slides.length; i++) {
+        var d = Math.abs(slides[i].offsetLeft - track.offsetLeft - 16 - track.scrollLeft);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      idx = best;
+      dots.forEach(function (d, i) { d.classList.toggle('on', i === best); });
+    }, { passive: true });
+    dots.forEach(function (d) {
+      d.addEventListener('click', function () { stop(); go(+d.getAttribute('data-dot')); });
+    });
+    function start() {
+      if (slides.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      timer = setInterval(function () { go((idx + 1) % slides.length); }, 5000);
+    }
+    function stop() { if (timer) { clearInterval(timer); timer = null; } }
+    track.addEventListener('touchstart', stop, { passive: true });
+    track.addEventListener('mouseenter', stop);
+    start();
+  }
+
+  // Header bar turns solid once the page scrolls (like a native app header).
+  var bar = document.querySelector('[data-sticky-bar]');
+  var slot = document.querySelector('[data-sticky-slot]');
+  if (bar && slot) {
+    var onScroll = function () {
+      if (window.innerWidth >= 880) { bar.classList.remove('solid'); slot.style.minHeight = ''; return; }
+      if (!bar.classList.contains('solid')) slot.style.minHeight = bar.offsetHeight + 'px';
+      bar.classList.toggle('solid', window.scrollY > 70);
+    };
+    window.addEventListener('resize', onScroll);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+})();
+</script>
