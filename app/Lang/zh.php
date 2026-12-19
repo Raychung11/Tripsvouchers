@@ -505,7 +505,7 @@ return [
     'ui' => [
         'shortcuts'              => '快捷入口',
         'search_placeholder'     => '搜索优惠券或地点',
-        'hot'                    => '热门优惠',
+        'hot'                    => '热门',
         'hot_short'              => '热',
         'live_offers_label'      => '可领取的优惠券',
         'offers_count'           => ':n 个优惠进行中',

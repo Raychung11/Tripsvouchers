@@ -505,7 +505,7 @@ return [
     'ui' => [
         'shortcuts'              => 'Pintasan',
         'search_placeholder'     => 'Cari baucar atau tempat',
-        'hot'                    => 'Tawaran hangat',
+        'hot'                    => 'Hangat',
         'hot_short'              => 'HOT',
         'live_offers_label'      => 'Baucar sedia dituntut',
         'offers_count'           => ':n tawaran aktif',
