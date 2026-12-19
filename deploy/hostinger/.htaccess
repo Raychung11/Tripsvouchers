@@ -29,6 +29,9 @@ DirectoryIndex index.php
     # Map /uploads/* -> /public/uploads/* (admin-uploaded banners + site images)
     RewriteRule ^uploads/(.*)$ public/uploads/$1 [L]
 
+    # PWA files live in public/ but must be served from the site root
+    RewriteRule ^(manifest\.webmanifest|sw\.js)$ public/$1 [L]
+
     # Pass through real files / directories
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d
