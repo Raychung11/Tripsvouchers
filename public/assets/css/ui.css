@@ -397,3 +397,6 @@ body.ui-w { background: var(--w-bg); }
 .ui-w .camp-card:nth-child(6n+5) .camp-thumb.fallback { background-image: linear-gradient(120deg, #0D47A1, #2BA3E0); }
 .ui-w .camp-card:nth-child(6n+6) .camp-thumb.fallback { background-image: linear-gradient(120deg, #14532D, #4CAF50); }
 .ui-w .camp-row1 .pill { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+
+/* Desktop already has the language menu in the top bar */
+@media (min-width: 880px) { .w-lang { display: none; } }
