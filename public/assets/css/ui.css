@@ -54,16 +54,17 @@ body.ui-w { background: var(--w-bg); }
 .ui-ico { width: 24px; height: 24px; flex-shrink: 0; display: inline-block; vertical-align: middle; }
 .ui-ico.sm { width: 16px; height: 16px; }
 
-/* Inner pages: a short gradient band behind the first card on phones */
+/* Inner pages: the gradient top bar ends in a rounded edge on phones */
 @media (max-width: 879px) {
   body.ui-w:not(.page-home) main { position: relative; }
   body.ui-w:not(.page-home) main::before {
-    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 120px;
-    background: var(--w-grad); border-radius: 0 0 28px 28px; z-index: 0;
+    content: ''; position: absolute; left: 0; right: 0; top: -1px; height: 22px;
+    background: var(--w-grad);
+    border-radius: 0 0 22px 22px; z-index: 0; pointer-events: none;
   }
-  body.ui-w:not(.page-home) main > .container { position: relative; z-index: 1; }
-  body.ui-w:not(.page-home) main > .container > h1:first-child,
-  body.ui-w:not(.page-home) main > .container > .w-page-title { color: #fff; }
+  body.ui-w:not(.page-home) main > .container { position: relative; z-index: 1; padding-top: 32px !important; }
+  /* Chat: keep the message box above the floating tab bar */
+  .ui-w .chat-shell { height: calc(100vh - 250px); height: calc(100dvh - 250px); min-height: 360px; }
 }
 
 /* ── Tints for icon tiles ──────────────────────────────────────────── */
