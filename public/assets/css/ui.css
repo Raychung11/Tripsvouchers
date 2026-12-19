@@ -385,3 +385,14 @@ body.ui-w { background: var(--w-bg); }
 
 /* Home: full-bleed sections must never cause sideways scrolling */
 .page-home main { overflow-x: clip; }
+
+/* Voucher cards without a banner: coloured gradient + type icon */
+.ui-w .camp-thumb.fallback { display: grid; place-items: center; color: rgba(255,255,255,.9); }
+.ui-w .camp-thumb.fallback .ui-ico { width: 46px; height: 46px; stroke-width: 1.5; }
+@media (max-width: 719px) { .ui-w .camp-thumb { aspect-ratio: 16/10; } }
+.ui-w .camp-card:nth-child(6n+2) .camp-thumb.fallback { background-image: linear-gradient(120deg, #0E7C86, #1FB58F); }
+.ui-w .camp-card:nth-child(6n+3) .camp-thumb.fallback { background-image: linear-gradient(120deg, #C2410C, #F59E0B); }
+.ui-w .camp-card:nth-child(6n+4) .camp-thumb.fallback { background-image: linear-gradient(120deg, #7C2D92, #E0457B); }
+.ui-w .camp-card:nth-child(6n+5) .camp-thumb.fallback { background-image: linear-gradient(120deg, #0D47A1, #2BA3E0); }
+.ui-w .camp-card:nth-child(6n+6) .camp-thumb.fallback { background-image: linear-gradient(120deg, #14532D, #4CAF50); }
+.ui-w .camp-row1 .pill { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }

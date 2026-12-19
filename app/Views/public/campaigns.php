@@ -129,7 +129,7 @@ foreach ($campaigns as $c) {
         <?php if (!empty($c['banner_image'])): ?>
           <div class="camp-thumb" style="background-image: url('<?= e(asset_or_upload($c['banner_image'])) ?>');"></div>
         <?php else: ?>
-          <div class="camp-thumb fallback"></div>
+          <div class="camp-thumb fallback"><?= ui_icon(ui_type_icon((string) $c['voucher_type'])) ?></div>
         <?php endif; ?>
         <div class="camp-body">
           <div class="camp-row1">
