@@ -53,7 +53,7 @@ $_bodyClass  = 'ui-w' . (rtrim($_reqPath, '/') === '' ? ' page-home' : '');
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
-  <link rel="stylesheet" href="<?= e(asset('css/ui.css')) ?>?v=1">
+  <link rel="stylesheet" href="<?= e(asset('css/ui.css')) ?>?v=<?= (int) @filemtime(SLV_ROOT . '/public/assets/css/ui.css') ?>">
   <?php if (!empty($extra_head)) echo $extra_head; ?>
 </head>
 <body class="<?= e($_bodyClass) ?>">
