@@ -20,9 +20,18 @@ class Voucher
 
     public static function findByPhone(int $campaignId, string $phone): ?array
     {
+        // Match on the last 9 digits, the same way /my does, so
+        // "+60123456789", "0123456789" and "012-345 6789" count as one person.
+        $last9 = substr(preg_replace('/\D+/', '', $phone) ?? '', -9);
+        if ($last9 === '') {
+            return null;
+        }
         return Database::fetch(
-            'SELECT * FROM vouchers WHERE campaign_id = ? AND customer_phone = ? LIMIT 1',
-            [$campaignId, $phone]
+            "SELECT * FROM vouchers
+             WHERE campaign_id = ?
+               AND RIGHT(REGEXP_REPLACE(customer_phone, '[^0-9]+', ''), 9) = ?
+             LIMIT 1",
+            [$campaignId, $last9]
         );
     }
 

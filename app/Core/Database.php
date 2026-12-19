@@ -74,6 +74,10 @@ class Database
     public static function transaction(callable $cb): mixed
     {
         $pdo = self::pdo();
+        if ($pdo->inTransaction()) {
+            // Already inside a transaction: join it rather than failing.
+            return $cb($pdo);
+        }
         $pdo->beginTransaction();
         try {
             $result = $cb($pdo);

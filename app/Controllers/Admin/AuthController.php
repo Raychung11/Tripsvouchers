@@ -20,7 +20,7 @@ class AuthController extends Controller
         flash_input(['email' => $email]);
 
         if (!Auth::attempt($email, $password, 'admin')) {
-            flash('error', __('auth.invalid'));
+            flash('error', Auth::lockedOut($email) ? __('auth.too_many') : __('auth.invalid'));
             redirect('/admin/login');
         }
         redirect('/admin/dashboard');

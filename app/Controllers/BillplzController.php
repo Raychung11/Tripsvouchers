@@ -26,7 +26,10 @@ class BillplzController extends Controller
 
         $billId = (string) ($payload['id'] ?? '');
         $paid = ($payload['paid'] ?? '') === 'true' || ($payload['state'] ?? '') === 'paid';
-        $paidAt = $payload['paid_at'] ?? null;
+        // Billplz sends e.g. "2015-03-09 16:23:59 +0800"; store it as a plain
+        // local DATETIME so strict MySQL modes accept it.
+        $paidAtTs = isset($payload['paid_at']) ? strtotime((string) $payload['paid_at']) : false;
+        $paidAt = $paidAtTs ? date('Y-m-d H:i:s', $paidAtTs) : null;
 
         if ($billId === '') {
             http_response_code(400);
@@ -80,21 +83,32 @@ class BillplzController extends Controller
         if ($row['payment_status'] === 'paid') {
             return; // idempotent
         }
-        $status = $paid ? 'paid' : 'failed';
-        Database::run(
-            'UPDATE wallet_topups SET payment_status = ?, paid_at = ? WHERE id = ?',
-            [$status, $paid ? ($paidAt ?: date('Y-m-d H:i:s')) : null, $row['id']]
-        );
-        if ($paid) {
-            Merchant::adjustWallet(
-                (int) $row['merchant_id'],
-                (float) $row['amount'],
-                'topup',
-                'Wallet top-up · Billplz ' . $billId,
-                'wallet_topup',
-                (int) $row['id']
+        if (!$paid) {
+            Database::run(
+                'UPDATE wallet_topups SET payment_status = "failed" WHERE id = ? AND payment_status <> "paid"',
+                [$row['id']]
             );
+            return;
         }
+        // Claim the "paid" transition atomically: if two callbacks arrive at
+        // once, only the one that flips the row gets to credit the wallet.
+        // Flip and credit happen in one transaction so neither can happen alone.
+        Database::transaction(function () use ($row, $billId, $paidAt) {
+            $claimed = Database::run(
+                'UPDATE wallet_topups SET payment_status = "paid", paid_at = ? WHERE id = ? AND payment_status <> "paid"',
+                [$paidAt ?: date('Y-m-d H:i:s'), $row['id']]
+            )->rowCount();
+            if ($claimed === 1) {
+                Merchant::adjustWallet(
+                    (int) $row['merchant_id'],
+                    (float) $row['amount'],
+                    'topup',
+                    'Wallet top-up · Billplz ' . $billId,
+                    'wallet_topup',
+                    (int) $row['id']
+                );
+            }
+        });
     }
 
     private function handleSubscription(string $billId, bool $paid, ?string $paidAt): void
@@ -111,18 +125,35 @@ class BillplzController extends Controller
             return;
         }
 
+        // An early renewal adds a year on top of the time already paid for.
+        $current = Database::value(
+            'SELECT MAX(expiry_date) FROM merchant_subscriptions
+             WHERE merchant_id = ? AND payment_status = "paid" AND id <> ?',
+            [$row['merchant_id'], $row['id']]
+        );
         $start = date('Y-m-d');
-        $expiry = date('Y-m-d', strtotime('+1 year'));
+        if ($current && strtotime((string) $current) >= strtotime($start)) {
+            $start = date('Y-m-d', strtotime((string) $current . ' +1 day'));
+        }
+        $expiry = date('Y-m-d', strtotime($start . ' +1 year'));
 
         Database::transaction(function () use ($row, $billId, $start, $expiry) {
-            Database::run(
+            $claimed = Database::run(
                 'UPDATE merchant_subscriptions
                  SET payment_status = "paid", status = "active", start_date = ?, expiry_date = ?
-                 WHERE id = ?',
+                 WHERE id = ? AND payment_status <> "paid"',
                 [$start, $expiry, $row['id']]
-            );
+            )->rowCount();
+            if ($claimed !== 1) {
+                return; // another callback already handled it
+            }
+            // Activate the subscription. A merchant the admin suspended stays
+            // suspended; only a new (pending) merchant becomes active here.
             Database::run(
-                'UPDATE merchants SET subscription_status = "active", status = "active" WHERE id = ?',
+                'UPDATE merchants
+                 SET subscription_status = "active",
+                     status = CASE WHEN status = "pending" THEN "active" ELSE status END
+                 WHERE id = ?',
                 [$row['merchant_id']]
             );
         });

@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Database;
+use App\Core\RateLimit;
 use App\Core\Token;
 use App\Models\Campaign;
 use App\Models\Voucher;
@@ -45,6 +46,12 @@ class VoucherController extends Controller
             redirect('/claim/' . urlencode((string) $params['campaign']));
         }
 
+        // Stop scripts from draining a campaign: 10 claims per hour per IP.
+        if (RateLimit::tooMany('claim', RateLimit::ip(), 10, 3600)) {
+            flash('error', __('auth.too_many'));
+            redirect('/claim/' . urlencode((string) $params['campaign']));
+        }
+
         if (!Campaign::claimable($campaign)) {
             flash('error', __('claim.closed'));
             redirect('/campaigns/' . $campaign['id']);
@@ -64,6 +71,7 @@ class VoucherController extends Controller
             redirect('/voucher/' . $existing['voucher_code']);
         }
 
+        RateLimit::hit('claim', RateLimit::ip(), 3600);
         $voucher = Voucher::create(
             $campaign,
             $data['name'],

@@ -24,6 +24,11 @@ class Billplz
     {
         $cfg = config('config.billplz');
         if (!self::enabled()) {
+            if (env('APP_ENV') === 'production') {
+                // The dev payment page is switched off in production, so a fake
+                // bill would send the merchant to a "Not found" page.
+                throw new \RuntimeException('Billplz is not configured (BILLPLZ_API_KEY / BILLPLZ_COLLECTION_ID missing)');
+            }
             // Dev fallback — return a fake bill so flows work without credentials.
             $fake = 'DEV-' . bin2hex(random_bytes(6));
             return [
@@ -75,42 +80,45 @@ class Billplz
     /** Verify x_signature on Billplz server callback (POST). */
     public static function verifyCallback(array $payload): bool
     {
-        $cfg = config('config.billplz');
-        if (empty($cfg['x_signature'])) {
-            // No signature configured — reject in production, allow in dev.
-            return env('APP_ENV') !== 'production';
-        }
-        $signature = $payload['x_signature'] ?? '';
-        $source = '';
-        ksort($payload);
-        foreach ($payload as $k => $v) {
-            if ($k === 'x_signature') {
-                continue;
-            }
-            $source .= $k . $v;
-        }
-        $expected = hash_hmac('sha256', $source, $cfg['x_signature']);
-        return hash_equals($expected, $signature);
+        return self::verify($payload, '', (string) ($payload['x_signature'] ?? ''));
     }
 
-    /** Verify x_signature on Billplz redirect (GET). */
+    /** Verify x_signature on Billplz redirect (GET ?billplz[id]=...&billplz[x_signature]=...). */
     public static function verifyRedirect(array $payload): bool
     {
-        $cfg = config('config.billplz');
-        if (empty($cfg['x_signature'])) {
-            return env('APP_ENV') !== 'production';
-        }
-        $signature = $payload['billplz']['x_signature'] ?? ($payload['x_signature'] ?? '');
-        $source = '';
-        $billplz = $payload['billplz'] ?? $payload;
-        ksort($billplz);
-        foreach ($billplz as $k => $v) {
-            if ($k === 'x_signature') {
+        $billplz = is_array($payload['billplz'] ?? null) ? $payload['billplz'] : [];
+        return self::verify($billplz, 'billplz', (string) ($billplz['x_signature'] ?? ''));
+    }
+
+    /**
+     * Billplz X Signature: every field except x_signature becomes
+     * prefix + key + value, the strings are sorted case-insensitively,
+     * joined with "|" and signed with HMAC-SHA256 using the X Signature key.
+     */
+    public static function sourceString(array $fields, string $prefix = ''): string
+    {
+        $parts = [];
+        foreach ($fields as $key => $value) {
+            if ($key === 'x_signature' || is_array($value)) {
                 continue;
             }
-            $source .= 'billplz' . $k . $v;
+            $parts[] = $prefix . $key . $value;
         }
-        $expected = hash_hmac('sha256', $source, $cfg['x_signature']);
+        usort($parts, 'strcasecmp');
+        return implode('|', $parts);
+    }
+
+    private static function verify(array $fields, string $prefix, string $signature): bool
+    {
+        $key = (string) (config('config.billplz')['x_signature'] ?? '');
+        if ($key === '') {
+            // No signature key configured — reject in production, allow in dev.
+            return env('APP_ENV') !== 'production';
+        }
+        if ($signature === '') {
+            return false;
+        }
+        $expected = hash_hmac('sha256', self::sourceString($fields, $prefix), $key);
         return hash_equals($expected, $signature);
     }
 }

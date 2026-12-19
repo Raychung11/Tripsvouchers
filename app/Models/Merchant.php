@@ -14,7 +14,35 @@ class Merchant
 
     public static function findByUserId(int $userId): ?array
     {
+        self::expireLapsedSubscriptions();
         return Database::fetch('SELECT * FROM merchants WHERE user_id = ?', [$userId]);
+    }
+
+    /**
+     * Turn off subscriptions whose paid year has ended. Merchants with no
+     * paid subscription rows at all (e.g. activated by hand) are left alone.
+     * Runs at most once per request.
+     */
+    public static function expireLapsedSubscriptions(): void
+    {
+        static $done = false;
+        if ($done) {
+            return;
+        }
+        $done = true;
+        Database::run(
+            "UPDATE merchant_subscriptions SET status = 'expired'
+             WHERE status = 'active' AND expiry_date IS NOT NULL AND expiry_date < CURDATE()"
+        );
+        Database::run(
+            "UPDATE merchants m SET m.subscription_status = 'expired'
+             WHERE m.subscription_status = 'active'
+               AND EXISTS (SELECT 1 FROM merchant_subscriptions s
+                           WHERE s.merchant_id = m.id AND s.payment_status = 'paid')
+               AND NOT EXISTS (SELECT 1 FROM merchant_subscriptions s
+                               WHERE s.merchant_id = m.id AND s.payment_status = 'paid'
+                                 AND (s.expiry_date IS NULL OR s.expiry_date >= CURDATE()))"
+        );
     }
 
     public static function all(?string $status = null): array
@@ -27,6 +55,7 @@ class Merchant
 
     public static function publicListing(): array
     {
+        self::expireLapsedSubscriptions();
         return Database::all(
             "SELECT m.*, l.area_name AS location_name, l.state AS location_state
              FROM merchants m

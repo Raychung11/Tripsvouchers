@@ -55,19 +55,13 @@ public_html/
 5. **Smoke-check:**
    - Browse to `https://your-domain/` → home page should load
    - Browse to `https://your-domain/healthz` → `{"ok":true,"db":true,...}`
-   - Browse to `https://your-domain/.env` → 403 Forbidden (security check)
+   - Browse to `https://your-domain/.env` and `https://your-domain/.git/HEAD` → 403 Forbidden (security check)
    - Browse to `https://your-domain/app/` → 403 Forbidden
 
 ## Seeded demo logins
 
-| Role     | Email                | Password    |
-|----------|----------------------|-------------|
-| Admin    | admin@slvgroup.my    | admin123    |
-| Gov      | gov@selangor.gov.my  | gov123      |
-| Merchant | merchant@demo.my     | merchant123 |
-| Merchant | paddycafe@demo.my    | merchant123 |
-| Merchant | sweetbakery@demo.my  | merchant123 |
-| Merchant | heritagecafe@demo.my | merchant123 |
+The seed file creates demo admin, gov and merchant accounts. Change every
+seeded password straight after seeding, before the site is shared.
 
 Pre-loaded: 8 merchants spanning all wallet status tiers (healthy / warning /
 critical / disabled), 24 vouchers, 15 redemptions.

@@ -76,7 +76,9 @@ class WalletController extends Controller
             ]);
         } catch (\Throwable $e) {
             logger('Billplz createBill failed: ' . $e->getMessage());
-            flash('error', 'Payment provider error. Please try again.');
+            flash('error', Billplz::enabled()
+                ? 'Payment provider error. Please try again.'
+                : 'Online payment is not switched on yet. Please contact SLV support to pay.');
             redirect('/merchant/wallet/topup');
         }
 

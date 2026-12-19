@@ -286,6 +286,7 @@ return [
     'auth' => [
         'login_required' => '请先登录。',
         'invalid'        => '邮箱或密码不正确。',
+        'too_many'       => '尝试次数过多，请稍等几分钟再试。',
         'email'          => '邮箱',
         'password'       => '密码',
         'submit'         => '登录',

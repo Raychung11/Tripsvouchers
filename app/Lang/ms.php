@@ -286,6 +286,7 @@ return [
     'auth' => [
         'login_required' => 'Sila log masuk untuk teruskan.',
         'invalid'        => 'Emel atau kata laluan tidak sah.',
+        'too_many'       => 'Terlalu banyak cubaan. Sila tunggu beberapa minit dan cuba lagi.',
         'email'          => 'Emel',
         'password'       => 'Kata laluan',
         'submit'         => 'Log masuk',

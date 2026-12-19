@@ -286,6 +286,7 @@ return [
     'auth' => [
         'login_required' => 'Please login to continue.',
         'invalid'        => 'Invalid email or password.',
+        'too_many'       => 'Too many attempts. Please wait a few minutes and try again.',
         'email'          => 'Email',
         'password'       => 'Password',
         'submit'         => 'Login',

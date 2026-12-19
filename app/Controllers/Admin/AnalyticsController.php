@@ -75,7 +75,13 @@ class AnalyticsController extends Controller
         if ($rows) {
             fputcsv($out, array_keys($rows[0]));
             foreach ($rows as $row) {
-                fputcsv($out, array_values($row));
+                // Stop visitor-typed text like "=HYPERLINK(...)" running as a
+                // formula when the CSV is opened in Excel or Google Sheets.
+                $safe = array_map(static function ($v) {
+                    $v = (string) $v;
+                    return ($v !== '' && strpbrk($v[0], "=+-@\t\r") !== false && !is_numeric($v)) ? "'" . $v : $v;
+                }, array_values($row));
+                fputcsv($out, $safe);
             }
         }
         fclose($out);

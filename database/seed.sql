@@ -7,17 +7,9 @@
 -- Chinatown walk, Tasik Kenyir), and 24 vouchers with a 15-row
 -- redemption history reconciled to every merchant's wallet ledger.
 --
--- Login accounts (password = merchant123 for all merchants):
---   admin@slvgroup.my            → admin123
---   gov@terengganu.gov.my        → gov123
---   merchant@demo.my             → merchant123   (Nasi Dagang Mak Timah)
---   batik@demo.my                → merchant123   (Terengganu Batik House)
---   keropoklekor@demo.my         → merchant123   (Keropok Lekor Losong)
---   pasarpayang@demo.my          → merchant123   (Pasar Payang Craft Shop)
---   kenyir@demo.my               → merchant123   (Kenyir Lake Houseboat)
---   kristal@demo.my              → merchant123   (Masjid Kristal Visitor Center)
---   perhentian@demo.my           → merchant123   (Perhentian Dive Center)
---   redang@demo.my               → merchant123   (Redang Island Resort)
+-- Demo login accounts: admin@slvgroup.my, gov@terengganu.gov.my and the
+-- *@demo.my merchants below. Their passwords are demo-only: change every one
+-- straight after seeding, and never load this file into production.
 
 SET NAMES utf8mb4;
 
@@ -93,7 +85,7 @@ INSERT INTO site_settings (`key`, `value`) VALUES
 
 -- ─────────────────────────────────────────────────────────────────────────
 -- DEMO DATA — extra Terengganu merchants, vouchers, redemptions, wallet
--- activity. All extra merchant accounts use the password "merchant123".
+-- activity. Extra merchant accounts share the demo merchant password.
 -- ─────────────────────────────────────────────────────────────────────────
 
 -- Extra merchant users (id 4–10)
