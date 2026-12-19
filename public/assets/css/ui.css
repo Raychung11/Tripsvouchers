@@ -382,3 +382,6 @@ body.ui-w { background: var(--w-bg); }
 
 /* ════════════════════ CAMPAIGN DETAIL ═════════════════════════════ */
 .ui-w .w-campaign-hero { background: var(--w-grad) !important; border-radius: 0; }
+
+/* Home: full-bleed sections must never cause sideways scrolling */
+.page-home main { overflow-x: clip; }
