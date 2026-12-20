@@ -23,6 +23,7 @@ $pillClass = match ($voucher['status']) {
     <?php if ($voucher['status'] === 'claimed'): ?>
       <div class="voucher-qr"><div data-qr="<?= e($qr_url) ?>" data-qr-size="240"></div></div>
       <p class="text-center"><?= e(__('voucher.show_at')) ?></p>
+      <p class="text-center text-muted" style="font-size:.8rem; margin-top:-4px;">📶 <?= e(__('voucher.offline_tip')) ?></p>
     <?php elseif ($voucher['status'] === 'redeemed'): ?>
       <div class="alert alert-info text-center"><?= e(__('voucher.status_redeemed')) ?> · <?= e($voucher['redeemed_at']) ?></div>
     <?php else: ?>
@@ -53,5 +54,5 @@ $pillClass = match ($voucher['status']) {
   </div>
 </div>
 
-<?php \App\Core\View::pushScript('<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>'); ?>
+<?php \App\Core\View::pushScript('<script src="' . e(asset('js/qrcode.min.js')) . '"></script>'); ?>
 <?php \App\Core\View::pushScript('<script>document.addEventListener("DOMContentLoaded",function(){window.SLV&&SLV.renderQRCodes&&SLV.renderQRCodes();});</script>'); ?>

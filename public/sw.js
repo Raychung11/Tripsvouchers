@@ -1,14 +1,18 @@
 // SLV Tour Guide — minimal service worker
 // Caches the app shell + icons so the app installs and launches offline.
 // Network-first for HTML so freshly deployed content wins; cache-first for assets.
+// Voucher pages a visitor has opened stay cached, and the QR library is served
+// from this site, so the voucher QR still shows at a counter with no signal.
 
-const CACHE = 'slv-tour-v3';
+const CACHE = 'slv-tour-v4';
 const SHELL = [
   '/',
   '/chat',
   '/campaigns',
   '/offline',
   '/assets/css/app.css',
+  '/assets/js/app.js',
+  '/assets/js/qrcode.min.js',
   '/assets/img/icon-192.png',
   '/assets/img/icon-512.png',
   '/manifest.webmanifest',
@@ -37,8 +41,9 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Don't cache admin, merchant, auth, or API endpoints.
-  if (/^\/(admin|merchant|login|logout|chat\/send|billplz|api)(\/|$)/.test(url.pathname)) {
+  // Don't cache admin, merchant, auth, or API endpoints, or the "My vouchers"
+  // phone lookup (a shared phone shouldn't show someone else's list offline).
+  if (/^\/(admin|merchant|login|logout|chat\/send|billplz|api|my)(\/|$)/.test(url.pathname)) {
     return;
   }
 

@@ -23,6 +23,6 @@
   <p style="margin-top:24px; opacity:.85;">Powered by Voucher Goodie</p>
 </div>
 <?php
-\App\Core\View::pushScript('<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>');
+\App\Core\View::pushScript('<script src="' . e(asset('js/qrcode.min.js')) . '"></script>');
 \App\Core\View::pushScript('<script>document.addEventListener("DOMContentLoaded",function(){window.SLV&&SLV.renderQRCodes&&SLV.renderQRCodes();});</script>');
 ?>

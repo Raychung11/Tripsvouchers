@@ -82,6 +82,11 @@ foreach ($campaigns as $c) {
     box-shadow: 0 3px 8px rgba(13,71,161,.20);
   }
 
+  .camp-card.is-soon .camp-thumb { filter: grayscale(.6); opacity: .75; }
+  .camp-cta.soon {
+    background: #EEF2F7; color: var(--c-muted, #64748B); box-shadow: none;
+  }
+
   @media (max-width: 480px) {
     .camp-body { padding: 10px 11px; }
     .camp-card h3 { font-size: .85rem; }
@@ -121,8 +126,12 @@ foreach ($campaigns as $c) {
   <div class="card text-center text-muted"><?= e(__('campaign.no_campaigns')) ?></div>
 <?php else: ?>
   <div class="camps-grid">
-    <?php foreach ($campaigns as $c): ?>
-      <a class="camp-card" href="<?= e(url('/campaigns/' . $c['id'])) ?>"
+    <?php
+    // Vouchers a visitor can use come first; ones with no shop yet go last.
+    usort($campaigns, fn ($a, $b) => ((int) (($a['shop_count'] ?? 1) == 0)) <=> ((int) (($b['shop_count'] ?? 1) == 0)));
+    foreach ($campaigns as $c):
+      $soon = isset($c['shop_count']) && (int) $c['shop_count'] === 0; ?>
+      <a class="camp-card<?= $soon ? ' is-soon' : '' ?>" href="<?= e(url('/campaigns/' . $c['id'])) ?>"
          data-type="<?= e($c['voucher_type']) ?>"
          data-area="<?= e((string) ($c['location_slug'] ?? $c['location_name'] ?? '')) ?>"
          data-text="<?= e(mb_strtolower(($c['campaign_name'] ?? '') . ' ' . ($c['location_name'] ?? '') . ' ' . ($c['description'] ?? '') . ' ' . __('campaign.types.' . $c['voucher_type']))) ?>">
@@ -144,7 +153,11 @@ foreach ($campaigns as $c) {
           <p class="camp-dates">
             <?= e(__('campaign.ends')) ?>: <?= e($c['end_date'] ?: '—') ?>
           </p>
-          <span class="camp-cta"><?= e(__('campaign.claim_now')) ?> →</span>
+          <?php if ($soon): ?>
+            <span class="camp-cta soon"><?= e(__('campaign.coming_soon')) ?></span>
+          <?php else: ?>
+            <span class="camp-cta"><?= e(__('campaign.claim_now')) ?> →</span>
+          <?php endif; ?>
         </div>
       </a>
     <?php endforeach; ?>

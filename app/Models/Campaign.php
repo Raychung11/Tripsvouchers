@@ -30,7 +30,11 @@ class Campaign
     public static function active(): array
     {
         return Database::all(
-            "SELECT c.*, l.area_name AS location_name, l.slug AS location_slug, l.state AS location_state
+            "SELECT c.*, l.area_name AS location_name, l.slug AS location_slug, l.state AS location_state,
+                (SELECT COUNT(*) FROM campaign_merchants cm
+                 JOIN merchants m ON m.id = cm.merchant_id
+                 WHERE cm.campaign_id = c.id AND cm.status = 'active'
+                   AND m.status = 'active' AND m.subscription_status = 'active') AS shop_count
              FROM campaigns c LEFT JOIN locations l ON l.id = c.location_id
              WHERE c.status = 'active'
                AND (c.start_date IS NULL OR c.start_date <= CURDATE())
@@ -60,9 +64,59 @@ class Campaign
         );
     }
 
+    /**
+     * Shops that can actually accept this campaign's vouchers right now:
+     * linked to the campaign, approved, and with a paid-up subscription.
+     */
+    public static function shopCount(int $campaignId): int
+    {
+        return (int) Database::value(
+            "SELECT COUNT(*) FROM campaign_merchants cm
+             JOIN merchants m ON m.id = cm.merchant_id
+             WHERE cm.campaign_id = ? AND cm.status = 'active'
+               AND m.status = 'active' AND m.subscription_status = 'active'",
+            [$campaignId]
+        );
+    }
+
+    /** Running, in date, but no shop accepts it yet. Shown as "Coming soon". */
+    public static function comingSoon(array $campaign): bool
+    {
+        if ($campaign['status'] !== 'active') {
+            return false;
+        }
+        $today = date('Y-m-d');
+        if ($campaign['start_date'] && $campaign['start_date'] > $today) return false;
+        if ($campaign['end_date']   && $campaign['end_date']   < $today) return false;
+        $shops = array_key_exists('shop_count', $campaign)
+            ? (int) $campaign['shop_count']
+            : self::shopCount((int) $campaign['id']);
+        return $shops === 0;
+    }
+
+    /** Shops shown to visitors on a campaign page (only ones that can redeem). */
+    public static function publicMerchants(int $campaignId): array
+    {
+        return Database::all(
+            "SELECT m.id, m.business_name, m.category, m.address, m.map_link, m.whatsapp,
+                    m.operating_hours, l.area_name AS location_name
+             FROM campaign_merchants cm
+             JOIN merchants m ON m.id = cm.merchant_id
+             LEFT JOIN locations l ON l.id = m.location_id
+             WHERE cm.campaign_id = ? AND cm.status = 'active'
+               AND m.status = 'active' AND m.subscription_status = 'active'
+             ORDER BY m.business_name",
+            [$campaignId]
+        );
+    }
+
     public static function claimable(array $campaign): bool
     {
         if ($campaign['status'] !== 'active') {
+            return false;
+        }
+        // A voucher no shop can scan is a dead end for the visitor.
+        if (self::comingSoon($campaign)) {
             return false;
         }
         $today = date('Y-m-d');

@@ -11,6 +11,7 @@ $router->get('/',                          [C\HomeController::class, 'index']);
 $router->get('/campaigns',                 [C\HomeController::class, 'campaigns']);
 $router->get('/campaigns/{id}',            [C\HomeController::class, 'campaign']);
 $router->get('/merchants',                 [C\HomeController::class, 'merchants']);
+$router->get('/merchants/{id}',            [C\HomeController::class, 'merchant']);
 $router->get('/about',                     [C\HomeController::class, 'about']);
 $router->get('/for-merchants',             [C\HomeController::class, 'forMerchants']);
 $router->get('/join',                      [C\HomeController::class, 'forMerchants']);

@@ -65,6 +65,104 @@ class Merchant
         );
     }
 
+    /** One approved, paid-up shop for its public page, or null. */
+    public static function publicFind(int $id): ?array
+    {
+        self::expireLapsedSubscriptions();
+        return Database::fetch(
+            "SELECT m.id, m.business_name, m.category, m.address, m.map_link, m.whatsapp,
+                    m.operating_hours, m.logo, m.shop_photos,
+                    l.area_name AS location_name, l.state AS location_state
+             FROM merchants m
+             LEFT JOIN locations l ON l.id = m.location_id
+             WHERE m.id = ? AND m.status = 'active' AND m.subscription_status = 'active'",
+            [$id]
+        );
+    }
+
+    /** Vouchers this shop accepts that are running today. */
+    public static function publicCampaigns(int $merchantId): array
+    {
+        return Database::all(
+            "SELECT c.*, l.area_name AS location_name, l.slug AS location_slug
+             FROM campaign_merchants cm
+             JOIN campaigns c ON c.id = cm.campaign_id
+             LEFT JOIN locations l ON l.id = c.location_id
+             WHERE cm.merchant_id = ? AND cm.status = 'active' AND c.status = 'active'
+               AND (c.start_date IS NULL OR c.start_date <= CURDATE())
+               AND (c.end_date IS NULL OR c.end_date >= CURDATE())
+             ORDER BY c.end_date IS NULL, c.end_date, c.campaign_name",
+            [$merchantId]
+        );
+    }
+
+    /** Public page address, e.g. /merchants/4-nasi-dagang-mak-timah */
+    public static function pageUrl(array $m): string
+    {
+        $slug = trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower((string) ($m['business_name'] ?? ''))), '-');
+        return url('/merchants/' . (int) $m['id'] . ($slug !== '' ? '-' . $slug : ''));
+    }
+
+    /**
+     * Google Maps link: the shop's own map link when it is a real Google Maps
+     * address, otherwise a Maps search for the shop name and address.
+     */
+    public static function mapsUrl(array $m): ?string
+    {
+        $link = trim((string) ($m['map_link'] ?? ''));
+        if ($link !== '' && preg_match('#^https://([a-z0-9-]+\.)*(google\.[a-z.]+|goo\.gl|maps\.app\.goo\.gl)/#i', $link)) {
+            return $link;
+        }
+        $q = trim(($m['business_name'] ?? '') . ', ' . ($m['address'] ?? ''), ', ');
+        if (trim((string) ($m['address'] ?? '')) === '') {
+            return null;
+        }
+        return 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($q);
+    }
+
+    public static function wazeUrl(array $m): ?string
+    {
+        $addr = trim((string) ($m['address'] ?? ''));
+        if ($addr === '') {
+            return null;
+        }
+        return 'https://waze.com/ul?q=' . rawurlencode($addr) . '&navigate=yes';
+    }
+
+    /** wa.me link from the shop's WhatsApp number (Malaysian 0-prefix becomes 60). */
+    public static function whatsappUrl(array $m): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) ($m['whatsapp'] ?? '')) ?? '';
+        if (strlen($digits) < 9) {
+            return null;
+        }
+        if (str_starts_with($digits, '0')) {
+            $digits = '6' . $digits;
+        }
+        return 'https://wa.me/' . $digits;
+    }
+
+    /** Shop photos are stored as a JSON list or comma/newline list of paths. */
+    public static function photos(array $m): array
+    {
+        $raw = trim((string) ($m['shop_photos'] ?? ''));
+        if ($raw === '') {
+            return [];
+        }
+        $list = json_decode($raw, true);
+        if (!is_array($list)) {
+            $list = preg_split('/[\r\n,]+/', $raw) ?: [];
+        }
+        $out = [];
+        foreach ($list as $p) {
+            $p = trim((string) $p);
+            if ($p !== '' && !preg_match('#^(javascript|data):#i', $p)) {
+                $out[] = $p;
+            }
+        }
+        return array_slice($out, 0, 6);
+    }
+
     public static function walletStatus(float $balance): string
     {
         if ($balance < 100) return 'disabled';

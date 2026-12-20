@@ -26,6 +26,13 @@
   } catch (e) {}
 
   var deferredPrompt = null;
+  var T = window.SLV_PWA_TEXT || {};
+  function t(key, fallback) { return typeof T[key] === 'string' && T[key] ? T[key] : fallback; }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
 
   function makeBanner(bodyHtml, actionLabel, onAction) {
     var bar = document.createElement('div');
@@ -34,11 +41,11 @@
       '<div class="slv-install-inner">' +
         '<img src="/assets/img/icon-192.png?v=2" alt="" class="slv-install-icon">' +
         '<div class="slv-install-text">' +
-          '<div class="slv-install-title">Install Voucher Goodie</div>' +
+          '<div class="slv-install-title">' + esc(t('title', 'Install Voucher Goodie')) + '</div>' +
           '<div class="slv-install-sub">' + bodyHtml + '</div>' +
         '</div>' +
-        (actionLabel ? '<button class="slv-install-btn" type="button">' + actionLabel + '</button>' : '') +
-        '<button class="slv-install-close" type="button" aria-label="Dismiss">×</button>' +
+        (actionLabel ? '<button class="slv-install-btn" type="button">' + esc(actionLabel) + '</button>' : '') +
+        '<button class="slv-install-close" type="button" aria-label="' + esc(t('dismiss', 'Dismiss')) + '">×</button>' +
       '</div>';
 
     bar.querySelector('.slv-install-close').addEventListener('click', function () {
@@ -60,8 +67,8 @@
     e.preventDefault();
     deferredPrompt = e;
     makeBanner(
-      'Save it to your home screen for one-tap access.',
-      'Install',
+      esc(t('sub', 'Save it to your home screen for one-tap access.')),
+      t('btn', 'Install'),
       function () {
         if (!deferredPrompt) return;
         deferredPrompt.prompt();
@@ -86,7 +93,7 @@
     // Delay a touch so it doesn't fight page load.
     setTimeout(function () {
       makeBanner(
-        'Tap <strong>Share</strong> <span aria-hidden="true">⬆︎</span> then <strong>Add to Home Screen</strong>.',
+        T.ios ? esc(T.ios) : 'Tap <strong>Share</strong> <span aria-hidden="true">⬆︎</span> then <strong>Add to Home Screen</strong>.',
         null,
         null
       );
