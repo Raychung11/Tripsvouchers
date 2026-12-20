@@ -172,7 +172,7 @@ class ChatController extends Controller
         $model = (string) config('config.openai.model', 'gpt-6-luna');
         $system = "You are SLV's AI Tour Guide for Terengganu tourism. Help visitors get around and recommend attractions, food and experiences across Kuala Terengganu, Pulau Redang, Perhentian, Marang, Rantau Abang, Tasik Kenyir, Pulau Duyong, and the Terengganu craft trail. "
                 . "When relevant, mention vouchers from the list you are given and tell the user they can claim them with the buttons below your reply. "
-                . "Be friendly, concise, and reply in the user's language.";
+                . "Be friendly, concise, and reply in the user's language. Write plain text only: no Markdown, no asterisks, no headings.";
         // Keep the list small and factual: the AI may only talk about these.
         $list = array_map(static fn ($c) => array_filter([
             'name'        => $c['name'],
@@ -242,6 +242,10 @@ class ChatController extends Controller
             throw new \RuntimeException("OpenAI HTTP $code");
         }
         $data = json_decode((string) $body, true);
-        return (string) ($data['choices'][0]['message']['content'] ?? '');
+        $text = (string) ($data['choices'][0]['message']['content'] ?? '');
+        // The chat shows plain text, so drop Markdown bold/italics and headings.
+        $text = preg_replace('/(\*\*|__)(.+?)\1/su', '$2', $text) ?? $text;
+        $text = preg_replace('/^#{1,6}\s+/mu', '', $text) ?? $text;
+        return trim($text);
     }
 }
