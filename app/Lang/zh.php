@@ -2,7 +2,7 @@
 
 return [
     'app' => [
-        'name'        => 'SLV 优惠券平台',
+        'name'        => 'Voucher Goodie',
         'tagline'     => 'AI 旅游互动与商家电子券生态系统',
         'positioning' => 'SLV 让旅游推广转化为可量化的 AI 游客互动生态。',
     ],
@@ -669,7 +669,7 @@ return [
         'privacy_p5'     => '您可发邮件至 :email 行使查阅、更正、撤回同意或删除资料的权利。我们将于 21 天内回复。',
 
         'terms_title'    => '服务条款',
-        'terms_intro'    => '本条款规范您使用 SLV Voucher Goodie 平台的行为。领取优惠券或注册商家即表示您同意本条款。',
+        'terms_intro'    => '本条款规范您使用 Voucher Goodie 平台的行为。领取优惠券或注册商家即表示您同意本条款。',
         'terms_h1'       => '1. 优惠券',
         'terms_p1'       => '优惠券于领取后立即发放,仅在活动期间于参与商家有效。优惠券不可兑换现金,除非另有说明否则一次使用。',
         'terms_h2'       => '2. 商家订阅',
@@ -759,7 +759,7 @@ return [
         'help_title'             => '需要帮助？',
         'faq'                    => '常见问题',
         'chat_now'               => '立即咨询',
-        'footer_note'            => 'SLV Voucher Goodie · 登嘉楼旅游优惠券',
+        'footer_note'            => 'Voucher Goodie · 登嘉楼旅游优惠券',
         'all'                    => '全部',
         'no_match'               => '没有符合搜索条件的优惠券。',
     ],
