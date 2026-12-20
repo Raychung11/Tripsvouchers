@@ -81,13 +81,33 @@ class Router
         switch ($name) {
             case 'auth.admin':
                 if (!Auth::user() || !in_array(Auth::user()['role'], ['admin', 'gov'], true)) {
-                    flash('error', __('auth.login_required'));
+                    flash('info', __('auth.login_required'));
                     redirect('/admin/login');
+                }
+                // A staff login that was suspended since signing in is signed out.
+                $live = Database::fetch('SELECT status, role FROM users WHERE id = ?', [Auth::id()]);
+                if (!$live || $live['status'] !== 'active' || $live['role'] !== Auth::user()['role']) {
+                    Auth::logout();
+                    flash('info', __('auth.login_required'));
+                    redirect('/admin/login');
+                }
+                // Gov (tourism board) accounts can look but not change anything,
+                // apart from their own password.
+                if (Auth::user()['role'] === 'gov' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+                    $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+                    if ($path !== '/admin/account/password') {
+                        $this->adminOnlyDenied();
+                    }
+                }
+                break;
+            case 'admin.only':
+                if (!Auth::user() || Auth::user()['role'] !== 'admin') {
+                    $this->adminOnlyDenied();
                 }
                 break;
             case 'auth.merchant':
                 if (!Auth::user() || Auth::user()['role'] !== 'merchant') {
-                    flash('error', __('auth.login_required'));
+                    flash('info', __('auth.login_required'));
                     redirect('/merchant/login');
                 }
                 break;
@@ -99,5 +119,18 @@ class Router
                 }
                 break;
         }
+    }
+
+    private function adminOnlyDenied(): never
+    {
+        http_response_code(403);
+        flash('error', __('adm.read_only'));
+        $back = $_SERVER['HTTP_REFERER'] ?? '';
+        $host = $_SERVER['HTTP_HOST'] ?? '';
+        if ($back !== '' && parse_url($back, PHP_URL_HOST) === $host) {
+            header('Location: ' . $back, true, 303);
+            exit;
+        }
+        redirect('/admin/dashboard', 303);
     }
 }

@@ -11,6 +11,12 @@ $min = (float) config('config.pricing.wallet_min', 100);
 <h1 class="mt-0"><?= e($merchant['business_name']) ?></h1>
 <p class="text-muted"><?= e(__('merchant.category_options.' . $merchant['category'])) ?></p>
 
+<?php if ($merchant['status'] === 'pending'): ?>
+  <div class="alert alert-info">⏳ <?= e(__('adm.merchant_waiting_approval')) ?></div>
+<?php elseif ($merchant['status'] === 'suspended'): ?>
+  <div class="alert alert-error">🚫 <?= e(__('adm.merchant_suspended_note')) ?></div>
+<?php endif; ?>
+
 <?php if ($merchant['subscription_status'] !== 'active'): ?>
   <div class="alert alert-warning">
     ⚠️ <?= e(__('merchant.sub_expired_msg')) ?>

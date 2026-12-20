@@ -13,27 +13,29 @@
 </style>
 <div class="flex-between">
   <h1 class="mt-0"><?= e(__('admin.locations')) ?></h1>
-  <a href="<?= e(url('/admin/locations/create')) ?>" class="btn btn-primary">+ <?= e(__('admin.create')) ?></a>
+  <?php if (admin_can_write()): ?>
+    <a href="<?= e(url('/admin/locations/create')) ?>" class="btn btn-primary">+ <?= e(__('admin.create')) ?></a>
+  <?php endif; ?>
 </div>
 <div class="card">
-  <div class="table-wrap"><table class="table">
-    <thead><tr><th></th><th>State</th><th>City</th><th>Area</th><th>Slug</th><th>Status</th><th></th></tr></thead>
+  <div class="table-wrap"><table class="table adm-stack">
+    <thead><tr><th></th><th><?= e(__('adm.col.state')) ?></th><th><?= e(__('adm.col.city')) ?></th><th><?= e(__('adm.col.area')) ?></th><th>Slug</th><th><?= e(__('adm.col.status')) ?></th><th></th></tr></thead>
     <tbody>
       <?php foreach ($rows as $l): ?>
         <tr>
-          <td>
+          <td class="adm-thumb-cell">
             <?php if (!empty($l['banner_image'])): ?>
               <span class="loc-thumb" style="background-image: url('<?= e(asset_or_upload($l['banner_image'])) ?>');"></span>
             <?php else: ?>
               <span class="loc-thumb fallback"></span>
             <?php endif; ?>
           </td>
-          <td><?= e($l['state']) ?></td>
-          <td><?= e($l['city'] ?? '—') ?></td>
-          <td><?= e($l['area_name']) ?></td>
-          <td class="font-mono"><?= e($l['slug']) ?></td>
-          <td><span class="pill <?= $l['status'] === 'active' ? 'pill-success' : 'pill-warning' ?>"><?= e($l['status']) ?></span></td>
-          <td><a class="btn btn-outline btn-sm" href="<?= e(url('/admin/locations/' . $l['id'] . '/edit')) ?>"><?= e(__('admin.edit')) ?></a></td>
+          <td data-label="<?= e(__('adm.col.state')) ?>"><?= e($l['state']) ?></td>
+          <td data-label="<?= e(__('adm.col.city')) ?>"><?= e($l['city'] ?? '—') ?></td>
+          <td data-label="<?= e(__('adm.col.area')) ?>"><?= e($l['area_name']) ?></td>
+          <td data-label="Slug" class="font-mono"><?= e($l['slug']) ?></td>
+          <td data-label="<?= e(__('adm.col.status')) ?>"><?= status_pill($l['status']) ?></td>
+          <td class="adm-actions"><?php if (admin_can_write()): ?><a class="btn btn-outline btn-sm" href="<?= e(url('/admin/locations/' . $l['id'] . '/edit')) ?>"><?= e(__('admin.edit')) ?></a><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
     </tbody>

@@ -28,13 +28,15 @@
 $lang        = \App\Core\Lang::current();
 $pageTitle   = isset($title) && $title !== '' ? $title . ' · ' . __('app.name') : __('app.name');
 $description = $description ?? __('app.tagline');
+$_reqPath    = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+$_bodyClass  = 'ui-w' . (rtrim($_reqPath, '/') === '' ? ' page-home' : '');
 ?>
 <!doctype html>
 <html lang="<?= e($lang) ?>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0D47A1">
+  <meta name="theme-color" content="#2B3FD6">
   <title><?= e($pageTitle) ?></title>
   <meta name="description" content="<?= e($description) ?>">
 
@@ -51,9 +53,10 @@ $description = $description ?? __('app.tagline');
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+  <link rel="stylesheet" href="<?= e(asset('css/ui.css')) ?>?v=<?= (int) @filemtime(SLV_ROOT . '/public/assets/css/ui.css') ?>">
   <?php if (!empty($extra_head)) echo $extra_head; ?>
 </head>
-<body>
+<body class="<?= e($_bodyClass) ?>">
 <?= (new \App\Core\View())->partial('topbar') ?>
 <main>
   <div class="container <?= e($container_class ?? '') ?>" style="padding-top:24px;">

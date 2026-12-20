@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
+use App\Core\Audit;
 use App\Core\Controller;
 use App\Core\Database;
 use App\Core\Upload;
@@ -47,14 +48,15 @@ class LocationController extends Controller
             redirect('/admin/locations/create');
         }
         $slug = Campaign::slugify($data['area_name']);
-        Database::insert(
+        $newId = Database::insert(
             'INSERT INTO locations (state, city, area_name, slug, description, banner_image, map_link, status)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
             [$data['state'], $data['city'] ?: null, $data['area_name'], $slug,
              $data['description'] ?: null, $data['banner_image'] ?: null, $data['map_link'] ?: null,
              $data['status'] ?: 'active']
         );
-        flash('success', __('admin.save'));
+        Audit::log('location.create', 'location', (int) $newId, ['area' => $data['area_name']]);
+        flash('success', __('adm.saved'));
         redirect('/admin/locations');
     }
 
@@ -72,7 +74,14 @@ class LocationController extends Controller
     {
         $id = (int) $params['id'];
         $existing = Location::find($id);
+        if (!$existing) { http_response_code(404); $this->render('errors/404', ['title' => 'Not found']); return; }
         $data = $this->collect();
+        $errors = $this->validate(['state' => 'required', 'area_name' => 'required'], $data);
+        if ($errors) {
+            flash('errors', $errors);
+            flash_input($data);
+            redirect('/admin/locations/' . $id . '/edit');
+        }
         try {
             $uploaded = Upload::imageOrNull($_FILES['banner_file'] ?? null, 'locations');
             if ($uploaded) {
@@ -97,7 +106,8 @@ class LocationController extends Controller
             [$data['state'], $data['city'] ?: null, $data['area_name'], $data['description'] ?: null,
              $data['banner_image'] ?: null, $data['map_link'] ?: null, $data['status'] ?: 'active', $id]
         );
-        flash('success', __('admin.save'));
+        Audit::log('location.edit', 'location', $id, ['area' => $data['area_name'], 'status' => $data['status']]);
+        flash('success', __('adm.saved'));
         redirect('/admin/locations');
     }
 
@@ -110,7 +120,7 @@ class LocationController extends Controller
             'description'  => trim((string) $this->input('description', '')),
             'banner_image' => trim((string) $this->input('banner_image', '')),
             'map_link'     => trim((string) $this->input('map_link', '')),
-            'status'       => (string) $this->input('status', 'active'),
+            'status'       => in_array($this->input('status'), ['active', 'inactive'], true) ? (string) $this->input('status') : 'active',
         ];
     }
 }

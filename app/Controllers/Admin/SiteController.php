@@ -3,7 +3,9 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
+use App\Core\Audit;
 use App\Core\Controller;
+use App\Core\Html;
 use App\Core\Upload;
 use App\Models\Setting;
 
@@ -61,12 +63,15 @@ class SiteController extends Controller
                     Setting::set($key, $uploaded);
                 }
             } elseif ($type === 'html') {
-                $val = (string) $this->input($key, '');
+                // Only simple formatting and links survive; scripts and
+                // event handlers are stripped before anything is stored.
+                $val = Html::clean((string) $this->input($key, ''));
                 Setting::set($key, $val !== '' ? $val : null);
             }
         }
 
-        flash('success', __('admin.save'));
+        Audit::log('site.save', 'site', null);
+        flash('success', __('adm.saved'));
         redirect('/admin/site');
     }
 }
