@@ -46,9 +46,9 @@ if ($bannerImg) {
     ?>
     <div class="vg-share">
       <span class="vg-share-label"><?= e(__('ux.share')) ?></span>
-      <a class="shop-dir-btn wa" href="<?= e('https://wa.me/?text=' . rawurlencode($shareText . ' ' . $shareUrl)) ?>" target="_blank" rel="noopener">💬 WhatsApp</a>
-      <a class="shop-dir-btn" href="<?= e('https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode($shareUrl)) ?>" target="_blank" rel="noopener">Facebook</a>
-      <button type="button" class="shop-dir-btn ghost" data-share="<?= e($shareUrl) ?>" data-share-title="<?= e($campaign['campaign_name']) ?>" data-share-done="<?= e(__('ux.copied')) ?>" data-share-mode="copy">🔗 <?= e(__('ux.copy_link')) ?></button>
+      <a class="shop-dir-btn wa" href="<?= e('https://wa.me/?text=' . rawurlencode($shareText . ' ' . $shareUrl . '?src=wa')) ?>" target="_blank" rel="noopener">💬 WhatsApp</a>
+      <a class="shop-dir-btn" href="<?= e('https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode($shareUrl . '?src=fb')) ?>" target="_blank" rel="noopener">Facebook</a>
+      <button type="button" class="shop-dir-btn ghost" data-share="<?= e($shareUrl . '?src=copy') ?>" data-share-title="<?= e($campaign['campaign_name']) ?>" data-share-done="<?= e(__('ux.copied')) ?>" data-share-mode="copy">🔗 <?= e(__('ux.copy_link')) ?></button>
     </div>
   </div>
 </article>

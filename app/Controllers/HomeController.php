@@ -8,6 +8,8 @@ use App\Core\Database;
 use App\Models\Campaign;
 use App\Models\Merchant;
 use App\Models\Location;
+use App\Models\CampaignText;
+use App\Models\VisitStats;
 
 class HomeController extends Controller
 {
@@ -74,6 +76,7 @@ class HomeController extends Controller
             Campaign::active(),
             fn (array $c) => (int) ($c['shop_count'] ?? 0) > 0
         ));
+        $campaigns = CampaignText::localizeAll($campaigns);
         $this->render('public/home', [
             'title'     => __('app.tagline'),
             'campaigns' => $campaigns,
@@ -97,7 +100,7 @@ class HomeController extends Controller
         $this->render('public/campaigns', [
             'title'       => __('campaign.list_title'),
             'description' => __('ux.campaigns_desc'),
-            'campaigns' => Campaign::active(),
+            'campaigns' => CampaignText::localizeAll(Campaign::active()),
             'locations' => Location::active(),
         ]);
     }
@@ -116,6 +119,8 @@ class HomeController extends Controller
             return;
         }
         Merchant::expireLapsedSubscriptions();
+        VisitStats::record((int) $campaign['id'], 'views');
+        $campaign = CampaignText::localize($campaign);
         $this->render('public/campaign', [
             'title'       => $campaign['campaign_name'],
             'description' => rm($campaign['voucher_value']) . ' · ' . ($campaign['description'] ?? ''),

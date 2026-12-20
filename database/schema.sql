@@ -4,6 +4,8 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS campaign_daily_stats;
+DROP TABLE IF EXISTS campaign_translations;
 DROP TABLE IF EXISTS audit_logs;
 DROP TABLE IF EXISTS meta_ad_metrics;
 DROP TABLE IF EXISTS site_settings;
@@ -271,6 +273,33 @@ CREATE TABLE audit_logs (
   KEY idx_audit_user (user_id),
   KEY idx_audit_action (action),
   KEY idx_audit_entity (entity, entity_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ─── campaign_translations + campaign_daily_stats (added 2026-12-20) ─────
+CREATE TABLE campaign_translations (
+  id           BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  campaign_id  BIGINT UNSIGNED NOT NULL,
+  lang         CHAR(2) NOT NULL,                     -- ms, en, zh
+  description  TEXT NULL,
+  terms        TEXT NULL,
+  source       ENUM('ai','admin') NOT NULL DEFAULT 'admin',
+  source_hash  CHAR(40) NULL,                        -- sha1 of the original text it was made from
+  updated_at   DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uniq_campaign_lang (campaign_id, lang),
+  CONSTRAINT fk_ct_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE campaign_daily_stats (
+  campaign_id  BIGINT UNSIGNED NOT NULL,
+  day          DATE NOT NULL,
+  source       VARCHAR(20) NOT NULL,                 -- guide, poster, share, search, social, direct, site, pwa, other
+  views        INT UNSIGNED NOT NULL DEFAULT 0,
+  form_views   INT UNSIGNED NOT NULL DEFAULT 0,
+  claims       INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (campaign_id, day, source),
+  KEY idx_cds_day (day),
+  CONSTRAINT fk_cds_campaign FOREIGN KEY (campaign_id) REFERENCES campaigns(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

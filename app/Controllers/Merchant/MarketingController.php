@@ -38,7 +38,7 @@ class MarketingController extends Controller
             'title'     => $campaign['campaign_name'],
             'merchant'  => $merchant,
             'campaign'  => $campaign,
-            'claim_url' => url('/claim/' . $campaign['id']),
+            'claim_url' => url('/claim/' . $campaign['id']) . '?src=poster',
         ]);
     }
 }

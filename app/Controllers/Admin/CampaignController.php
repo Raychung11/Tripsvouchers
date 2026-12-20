@@ -8,6 +8,7 @@ use App\Core\Controller;
 use App\Core\Database;
 use App\Core\Upload;
 use App\Models\Campaign;
+use App\Models\CampaignText;
 use App\Models\Location;
 use App\Models\Merchant;
 
@@ -96,9 +97,11 @@ class CampaignController extends Controller
         $campaign = Campaign::find((int) $params['id']);
         if (!$campaign) { http_response_code(404); $this->render('errors/404', ['title' => 'Not found']); return; }
         $this->render('admin/campaigns/form', [
-            'title'     => __('admin.edit') . ' · ' . $campaign['campaign_name'],
-            'campaign'  => $campaign,
-            'locations' => Location::active(),
+            'title'        => __('admin.edit') . ' · ' . $campaign['campaign_name'],
+            'campaign'     => $campaign,
+            'locations'    => Location::active(),
+            'tr_available' => CampaignText::available(),
+            'translations' => CampaignText::forCampaign((int) $campaign['id']),
         ]);
     }
 
@@ -147,9 +150,97 @@ class CampaignController extends Controller
                 $changed[$k] = $data[$k];
             }
         }
+        $trChanged = $this->saveTranslations($id, $data);
+        if ($trChanged) {
+            $changed['translations'] = $trChanged;
+        }
         Audit::log('campaign.edit', 'campaign', $id, ['changed' => $changed]);
         flash('success', __('adm.saved'));
         redirect('/admin/campaigns/' . $id);
+    }
+
+    /**
+     * Save the BM / EN / CN fields from the edit form. Text an admin changed
+     * is kept as theirs (the AI never overwrites it); clearing both boxes for a
+     * language removes it, so the original text shows again.
+     *
+     * @return string[] languages that changed
+     */
+    private function saveTranslations(int $id, array $data): array
+    {
+        $posted = $_POST['tr'] ?? null;
+        if (!is_array($posted) || !CampaignText::available()) {
+            return [];
+        }
+        $norm = fn ($v) => trim(str_replace("\r\n", "\n", (string) $v));
+        $hash = CampaignText::hash($data);
+        $existing = CampaignText::forCampaign($id);
+        $changed = [];
+        foreach (CampaignText::LANGS as $l) {
+            if (!isset($posted[$l]) || !is_array($posted[$l])) {
+                continue;
+            }
+            $d = $norm($posted[$l]['description'] ?? '');
+            $t = $norm($posted[$l]['terms'] ?? '');
+            $row = $existing[$l] ?? null;
+            if ($d === '' && $t === '') {
+                if ($row) {
+                    CampaignText::remove($id, $l);
+                    $changed[] = $l;
+                }
+                continue;
+            }
+            if ($row && $norm($row['description']) === $d && $norm($row['terms']) === $t) {
+                continue;
+            }
+            CampaignText::save($id, $l, mb_substr($d, 0, 5000), mb_substr($t, 0, 5000), 'admin', $hash);
+            $changed[] = $l;
+        }
+        return $changed;
+    }
+
+    /** Fill the missing languages of one campaign with the AI. */
+    public function translate(array $params): void
+    {
+        $id = (int) $params['id'];
+        $campaign = Campaign::find($id);
+        if (!$campaign) { http_response_code(404); $this->render('errors/404', ['title' => 'Not found']); return; }
+        try {
+            $n = CampaignText::fillMissing($campaign);
+            Audit::log('campaign.translate', 'campaign', $id, ['languages' => $n]);
+            flash('success', $n > 0 ? __('ux.tr_done', ['n' => $n]) : __('ux.tr_nothing'));
+        } catch (\RuntimeException $e) {
+            flash('error', $e->getMessage());
+        }
+        redirect('/admin/campaigns/' . $id . '/edit');
+    }
+
+    /** Fill the missing languages of every campaign that has not ended. */
+    public function translateAll(array $params): void
+    {
+        @set_time_limit(300);
+        $done = 0;
+        $error = '';
+        foreach (Campaign::all() as $c) {
+            if (($c['status'] ?? '') === 'ended') {
+                continue;
+            }
+            $full = Campaign::find((int) $c['id']) ?? $c;
+            try {
+                if (CampaignText::fillMissing($full) > 0) {
+                    $done++;
+                }
+            } catch (\RuntimeException $e) {
+                $error = $e->getMessage();
+                break;
+            }
+        }
+        Audit::log('campaign.translate_all', 'campaign', null, ['campaigns' => $done, 'failed' => $error !== '']);
+        if ($error !== '') {
+            flash('error', $error);
+        }
+        flash('success', __('ux.tr_all_done', ['n' => $done]));
+        redirect('/admin/campaigns');
     }
 
     public function attachMerchant(array $params): void

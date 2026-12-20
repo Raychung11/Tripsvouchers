@@ -14,7 +14,15 @@
 <div class="flex-between">
   <h1 class="mt-0"><?= e(__('admin.campaigns')) ?></h1>
   <?php if (admin_can_write()): ?>
-    <a href="<?= e(url('/admin/campaigns/create')) ?>" class="btn btn-primary">+ <?= e(__('admin.create')) ?></a>
+    <div class="flex gap-1" style="flex-wrap:wrap;">
+      <?php if (\App\Models\CampaignText::available()): ?>
+        <form method="post" action="<?= e(url('/admin/campaigns/translate-all')) ?>" style="margin:0;">
+          <?= csrf_field() ?>
+          <button class="btn btn-outline" type="submit" title="<?= e(__('ux.tr_ai_note')) ?>"><?= e(__('ux.tr_all_btn')) ?></button>
+        </form>
+      <?php endif; ?>
+      <a href="<?= e(url('/admin/campaigns/create')) ?>" class="btn btn-primary">+ <?= e(__('admin.create')) ?></a>
+    </div>
   <?php endif; ?>
 </div>
 <div class="card">
