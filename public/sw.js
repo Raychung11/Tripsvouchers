@@ -2,7 +2,7 @@
 // Caches the app shell + icons so the app installs and launches offline.
 // Network-first for HTML so freshly deployed content wins; cache-first for assets.
 
-const CACHE = 'slv-tour-v1';
+const CACHE = 'slv-tour-v2';
 const SHELL = [
   '/',
   '/chat',

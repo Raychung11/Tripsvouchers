@@ -12,7 +12,7 @@ $active = fn (string $p) => str_starts_with($path, $p) ? 'active' : '';
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+  <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>?v=<?= (int) @filemtime(SLV_ROOT . '/public/assets/css/app.css') ?>">
   <link rel="stylesheet" href="<?= e(asset('css/ui.css')) ?>?v=<?= (int) @filemtime(SLV_ROOT . '/public/assets/css/ui.css') ?>">
 </head>
 <body class="ui-w">
