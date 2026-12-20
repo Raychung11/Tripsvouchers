@@ -27,7 +27,7 @@ $waLink    = $waNumber !== '' ? 'https://wa.me/' . $waNumber : '';
           <ul style="margin:6px 0 0; padding-left:1.2em;">
             <?php foreach (array_slice($campaigns, 0, 3) as $c): ?>
               <li><strong><?= e($c['campaign_name']) ?></strong> — <?= e(rm($c['voucher_value'])) ?>
-                · <a href="<?= e(url('/claim/' . $c['id'])) ?>"><?= e(__('chat.voucher_cta')) ?></a></li>
+                · <a href="<?= e(url('/claim/' . $c['id']) . '?src=guide') ?>"><?= e(__('chat.voucher_cta')) ?></a></li>
             <?php endforeach; ?>
           </ul>
         </div>

@@ -8,6 +8,8 @@ use App\Core\Database;
 use App\Core\RateLimit;
 use App\Core\Token;
 use App\Models\Campaign;
+use App\Models\CampaignText;
+use App\Models\VisitStats;
 use App\Models\Merchant;
 use App\Models\Voucher;
 
@@ -19,6 +21,7 @@ class VoucherController extends Controller
         if (!$campaign) { http_response_code(404); $this->render('errors/404', ['title' => 'Not found']); return; }
 
         Merchant::expireLapsedSubscriptions();
+        VisitStats::record((int) $campaign['id'], 'form_views');
         $this->render('public/claim_form', [
             'title'       => __('claim.title'),
             'campaign'    => $campaign,
@@ -83,6 +86,7 @@ class VoucherController extends Controller
             $campaign['location_slug'] ?? 'GEN'
         );
 
+        VisitStats::record((int) $campaign['id'], 'claims');
         flash('success', __('claim.success'));
         redirect('/voucher/' . $voucher['voucher_code']);
     }

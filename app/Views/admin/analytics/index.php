@@ -1,4 +1,4 @@
-<?php /** @var array $daily */ /** @var array $by_location */ /** @var array $by_category */ /** @var string $since */ /** @var string $until */
+<?php /** @var array $daily */ /** @var array $by_location */ /** @var array $by_category */ /** @var string $since */ /** @var string $until */ /** @var ?array $funnel */
 $rangeQ = '?' . http_build_query(['since' => $since, 'until' => $until]);
 ?>
 <h1 class="mt-0"><?= e(__('admin.analytics')) ?></h1>
@@ -31,6 +31,55 @@ $rangeQ = '?' . http_build_query(['since' => $since, 'until' => $until]);
       <span style="display:inline-block; width:10px; height:10px; background:var(--c-primary);"></span> <?= e(__('adm.col.claimed')) ?> ·
       <span style="display:inline-block; width:10px; height:10px; background:var(--c-accent);"></span> <?= e(__('adm.st.redeemed')) ?>
     </div>
+  <?php endif; ?>
+</div>
+
+<div class="card">
+  <h3 class="mt-0"><?= e(__('ux.fn_title')) ?></h3>
+  <?php if ($funnel === null): ?>
+    <p class="text-muted"><?= e(__('ux.fn_need_update')) ?></p>
+  <?php elseif (empty($funnel['campaigns'])): ?>
+    <p class="text-muted"><?= e(__('ux.fn_empty')) ?></p>
+  <?php else:
+    $pct = fn ($a, $b) => (int) $b > 0 ? round(((int) $a / (int) $b) * 100) . '%' : '—';
+  ?>
+    <p class="help mt-0"><?= e(__('ux.fn_help')) ?></p>
+    <div class="table-wrap"><table class="table adm-stack">
+      <thead><tr>
+        <th><?= e(__('adm.col.name')) ?></th>
+        <th><?= e(__('ux.fn_views')) ?></th>
+        <th><?= e(__('ux.fn_forms')) ?></th>
+        <th><?= e(__('ux.fn_claims')) ?></th>
+        <th><?= e(__('adm.st.redeemed')) ?></th>
+        <th><?= e(__('ux.fn_rate')) ?></th>
+      </tr></thead>
+      <tbody>
+        <?php foreach ($funnel['campaigns'] as $f): ?>
+          <tr>
+            <td data-label="<?= e(__('adm.col.name')) ?>"><?= e($f['campaign_name']) ?></td>
+            <td data-label="<?= e(__('ux.fn_views')) ?>"><?= e((int) $f['views']) ?></td>
+            <td data-label="<?= e(__('ux.fn_forms')) ?>"><?= e((int) $f['form_views']) ?></td>
+            <td data-label="<?= e(__('ux.fn_claims')) ?>"><?= e((int) $f['claims']) ?></td>
+            <td data-label="<?= e(__('adm.st.redeemed')) ?>"><?= e((int) $f['redeemed']) ?></td>
+            <td data-label="<?= e(__('ux.fn_rate')) ?>"><?= e($pct($f['claims'], $f['views'])) ?></td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table></div>
+    <h4><?= e(__('ux.fn_sources')) ?></h4>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th><?= e(__('ux.fn_source')) ?></th><th><?= e(__('ux.fn_views')) ?></th><th><?= e(__('ux.fn_forms')) ?></th><th><?= e(__('ux.fn_claims')) ?></th></tr></thead>
+      <tbody>
+        <?php foreach ($funnel['sources'] as $s): ?>
+          <tr>
+            <td><?= e(__('ux.src.' . $s['source'])) ?></td>
+            <td><?= e((int) $s['views']) ?></td>
+            <td><?= e((int) $s['form_views']) ?></td>
+            <td><?= e((int) $s['claims']) ?></td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table></div>
   <?php endif; ?>
 </div>
 

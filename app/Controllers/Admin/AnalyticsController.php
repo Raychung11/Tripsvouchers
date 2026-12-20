@@ -51,6 +51,7 @@ class AnalyticsController extends Controller
             'by_category' => $byCategory,
             'since'       => $since,
             'until'       => $until,
+            'funnel'      => \App\Models\VisitStats::summary($since, $until),
         ]);
     }
 

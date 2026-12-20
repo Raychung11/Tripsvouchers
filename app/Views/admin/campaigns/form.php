@@ -72,5 +72,41 @@ $selStatus = (string) old('status', $campaign['status'] ?? 'draft');
     <input class="input" name="banner_image" value="<?= $g('banner_image') ?>" placeholder="https://…">
   </div>
   <div class="field"><label><?= e(__('adm.f.terms')) ?></label><textarea class="input" name="terms"><?= $g('terms') ?></textarea></div>
+  <?php if ($campaign && !empty($tr_available)):
+    $trNames = ['ms' => 'Bahasa Melayu', 'en' => 'English', 'zh' => '中文'];
+    $curHash = \App\Models\CampaignText::hash($campaign);
+  ?>
+    <h3 class="mb-0" id="translations"><?= e(__('ux.tr_title')) ?></h3>
+    <p class="help mt-0"><?= e(__('ux.tr_help')) ?></p>
+    <?php foreach ($trNames as $l => $lname):
+      $row = $translations[$l] ?? null;
+      $stale = $row && ($row['source'] ?? '') === 'ai' && ($row['source_hash'] ?? '') !== $curHash;
+    ?>
+      <details class="card" style="padding:.6rem .8rem; margin-bottom:.5rem;">
+        <summary style="cursor:pointer; font-weight:600;">
+          <?= e($lname) ?>
+          <span class="text-muted" style="font-weight:400; font-size:.85rem;">
+            · <?php if (!$row): ?><?= e(__('ux.tr_none')) ?>
+            <?php elseif ($stale): ?><?= e(__('ux.tr_stale')) ?>
+            <?php elseif (($row['source'] ?? '') === 'ai'): ?><?= e(__('ux.tr_by_ai')) ?>
+            <?php else: ?><?= e(__('ux.tr_by_admin')) ?><?php endif; ?>
+          </span>
+        </summary>
+        <div class="field mt-1"><label><?= e(__('adm.f.description')) ?></label>
+          <textarea class="input" name="tr[<?= e($l) ?>][description]"><?= e((string) ($row['description'] ?? '')) ?></textarea></div>
+        <div class="field"><label><?= e(__('adm.f.terms')) ?></label>
+          <textarea class="input" name="tr[<?= e($l) ?>][terms]"><?= e((string) ($row['terms'] ?? '')) ?></textarea></div>
+      </details>
+    <?php endforeach; ?>
+  <?php endif; ?>
   <button class="btn btn-primary btn-lg"><?= e(__('adm.save')) ?></button>
 </form>
+<?php if ($campaign && !empty($tr_available)): ?>
+  <form class="card" method="post" action="<?= e(url('/admin/campaigns/' . $campaign['id'] . '/translate')) ?>" style="max-width:760px;">
+    <?= csrf_field() ?>
+    <p class="mt-0"><?= e(__('ux.tr_ai_note')) ?></p>
+    <button class="btn btn-outline" type="submit"><?= e(__('ux.tr_ai_btn')) ?></button>
+  </form>
+<?php elseif ($campaign): ?>
+  <p class="text-muted" style="max-width:760px;"><?= e(__('ux.tr_need_update')) ?></p>
+<?php endif; ?>

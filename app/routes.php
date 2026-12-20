@@ -108,9 +108,11 @@ $router->group(['auth.admin'], function (\App\Core\Router $r) {
     $r->get('/admin/campaigns',            [C\Admin\CampaignController::class, 'index']);
     $r->get('/admin/campaigns/create',     [C\Admin\CampaignController::class, 'create'], ['admin.only']);
     $r->post('/admin/campaigns',           [C\Admin\CampaignController::class, 'store'], ['csrf']);
+    $r->post('/admin/campaigns/translate-all', [C\Admin\CampaignController::class, 'translateAll'], ['csrf']);
     $r->get('/admin/campaigns/{id}',       [C\Admin\CampaignController::class, 'show']);
     $r->get('/admin/campaigns/{id}/edit',  [C\Admin\CampaignController::class, 'edit'], ['admin.only']);
     $r->post('/admin/campaigns/{id}',      [C\Admin\CampaignController::class, 'update'], ['csrf']);
+    $r->post('/admin/campaigns/{id}/translate', [C\Admin\CampaignController::class, 'translate'], ['csrf']);
     $r->post('/admin/campaigns/{id}/merchants', [C\Admin\CampaignController::class, 'attachMerchant'], ['csrf']);
     $r->post('/admin/campaigns/{id}/merchants/{mid}/remove', [C\Admin\CampaignController::class, 'removeMerchant'], ['csrf']);
 

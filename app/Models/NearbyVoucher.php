@@ -187,7 +187,7 @@ class NearbyVoucher
             'location'    => (string) ($c['location_name'] ?? ''),
             'value'       => 'RM ' . number_format((float) $c['voucher_value'], 2),
             'description' => (string) ($c['description'] ?? ''),
-            'claim_url'   => url('/claim/' . $c['id']),
+            'claim_url'   => url('/claim/' . $c['id']) . '?src=guide',
             'merchant'    => $m ? self::merchantLabel((string) $m['business_name'], count($c['merchants'] ?? [])) : '',
             'where'       => ($m && !empty($m['place'])) ? self::placeName($m['place']) : '',
             'valid_until' => (string) ($c['end_date'] ?? ''),
