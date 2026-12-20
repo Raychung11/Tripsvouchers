@@ -506,6 +506,8 @@ textarea { min-height: 100px; }
 .chat-msg.user { align-self: flex-end; background: var(--c-primary); color: #fff; border-bottom-right-radius: 4px; }
 .chat-msg.bot  { align-self: flex-start; background: #f1f5f9; color: var(--c-text); border-bottom-left-radius: 4px; }
 .chat-msg.bot a { color: var(--c-primary-dk); }
+.chat-msg.chat-text { white-space: pre-line; }
+.chat-msg.bot a.chat-directions { display: inline-block; padding: 8px 14px; border-radius: 999px; background: var(--c-primary); color: #fff; font-weight: 600; text-decoration: none; }
 .chat-vouchers { display: flex; flex-direction: column; gap: 8px; }
 .chat-vouchers-title { font-weight: 600; }
 .chat-msg.bot a.chat-voucher { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px;

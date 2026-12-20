@@ -63,11 +63,23 @@ $redeemAt = __('chat.redeem_at');
   const csrf = form.querySelector(\'[name=_csrf]\').value;
   function add(text, who) {
     const d = document.createElement("div");
-    d.className = "chat-msg " + who;
+    d.className = "chat-msg chat-text " + who;
     d.textContent = text;
     list.appendChild(d);
     list.scrollTop = list.scrollHeight;
     return d;
+  }
+  function addDirections(dir) {
+    if (!dir || !dir.url || dir.url.indexOf("https://www.google.com/maps/") !== 0) return;
+    const d = document.createElement("div");
+    d.className = "chat-msg bot";
+    const a = document.createElement("a");
+    a.className = "chat-directions";
+    a.href = dir.url; a.target = "_blank"; a.rel = "noopener";
+    a.textContent = "🧭 " + dir.label;
+    d.appendChild(a);
+    list.appendChild(d);
+    list.scrollTop = list.scrollHeight;
   }
   function addCampaigns(cards, nearby) {
     if (!cards || !cards.length) return;
@@ -113,6 +125,7 @@ $redeemAt = __('chat.redeem_at');
       const data = await res.json();
       loading.remove();
       add(data.reply || "...", "bot");
+      addDirections(data.directions);
       addCampaigns(data.campaigns, data.nearby);
     } catch (err) {
       loading.textContent = "Sorry, something went wrong.";

@@ -7,6 +7,7 @@ use App\Core\Controller;
 use App\Core\RateLimit;
 use App\Models\Location;
 use App\Models\NearbyVoucher;
+use App\Models\TravelHelp;
 
 class ChatController extends Controller
 {
@@ -40,39 +41,56 @@ class ChatController extends Controller
     {
         $apiKey = (string) config('config.openai.api_key', '');
 
-        // Only vouchers a visitor can claim and redeem today, straight from
-        // the database. The AI never makes up the list or the cards.
+        // Work out the place and whether this is a "how do I get there"
+        // question before anything else, so travel questions get a travel
+        // answer first. Vouchers only ever come from the database.
         $place = NearbyVoucher::findPlace($message);
-        if ($place) {
+        $travel = TravelHelp::isTravelQuestion($message) ? TravelHelp::answer($place, $message) : null;
+        $outside = ($place && !TravelHelp::inTerengganu($place)) ? NearbyVoucher::placeName($place) : null;
+        $nearby = null;
+
+        if ($outside !== null) {
+            $cards = []; // our vouchers are all in Terengganu
+        } elseif ($place) {
             $near = NearbyVoucher::near($place);
-            $cards = $near['within'] ?: $near['closest'];
-            $nearby = [
-                'place'   => NearbyVoucher::placeName($place),
-                'found'   => (bool) $near['within'],
-                'max_km'  => (int) NearbyVoucher::maxKm(),
-            ];
+            // For directions, only vouchers really near the destination.
+            $cards = $travel ? $near['within'] : ($near['within'] ?: $near['closest']);
+            if ($cards) {
+                $nearby = [
+                    'place'  => NearbyVoucher::placeName($place),
+                    'found'  => (bool) $near['within'],
+                    'max_km' => (int) NearbyVoucher::maxKm(),
+                ];
+            } elseif (!$travel) {
+                $nearby = ['place' => NearbyVoucher::placeName($place), 'found' => false, 'max_km' => (int) NearbyVoucher::maxKm()];
+            }
         } else {
-            $cards = array_map([NearbyVoucher::class, 'card'], NearbyVoucher::eligible());
-            $nearby = null;
+            $cards = $travel ? [] : array_map([NearbyVoucher::class, 'card'], NearbyVoucher::eligible());
         }
 
         if ($apiKey === '') {
-            return $this->fallbackReply($message, $cards, $nearby);
+            return $this->fallbackReply($message, $cards, $nearby, $travel, $outside);
         }
 
         try {
-            $reply = $this->callOpenAI($apiKey, $message, $cards, $nearby);
+            $reply = $this->callOpenAI($apiKey, $message, $cards, $nearby, $travel, $outside);
             if (trim($reply) === '') {
-                return $this->fallbackReply($message, $cards, $nearby);
+                return $this->fallbackReply($message, $cards, $nearby, $travel, $outside);
             }
-            return $this->withNearby([
-                'reply'     => $reply,
-                'campaigns' => $nearby ? $cards : $this->keywordHits($message, $cards),
-            ], $nearby);
+            $show = ($nearby || $travel || $outside !== null) ? $cards : $this->keywordHits($message, $cards);
+            return $this->withDirections($this->withNearby(['reply' => $reply, 'campaigns' => $show], $nearby), $travel);
         } catch (\Throwable $e) {
             logger('OpenAI failed: ' . $e->getMessage());
-            return $this->fallbackReply($message, $cards, $nearby);
+            return $this->fallbackReply($message, $cards, $nearby, $travel, $outside);
         }
+    }
+
+    private function withDirections(array $out, ?array $travel): array
+    {
+        if ($travel && $travel['map_url'] !== '') {
+            $out['directions'] = ['url' => $travel['map_url'], 'label' => __('chat.open_maps')];
+        }
+        return $out;
     }
 
     private function withNearby(array $out, ?array $nearby): array
@@ -88,7 +106,7 @@ class ChatController extends Controller
     }
 
     /** Vouchers whose name, area or description share a word with the question. */
-    private function keywordHits(string $message, array $cards): array
+    private function keywordHits(string $message, array $cards, bool $orFirstTwo = true): array
     {
         $lower = mb_strtolower($message);
         $hits = [];
@@ -101,11 +119,23 @@ class ChatController extends Controller
                 }
             }
         }
-        return $hits ?: array_slice($cards, 0, 2);
+        return ($hits || !$orFirstTwo) ? $hits : array_slice($cards, 0, 2);
     }
 
-    private function fallbackReply(string $message, array $cards, ?array $nearby = null): array
+    private function fallbackReply(string $message, array $cards, ?array $nearby = null, ?array $travel = null, ?string $outside = null): array
     {
+        if ($travel) {
+            $text = $travel['text'];
+            if ($cards && $nearby) {
+                $text .= "\n\n" . __('chat.nearby_intro', ['place' => $nearby['place']]);
+            }
+            return $this->withDirections($this->withNearby(['reply' => $text, 'campaigns' => $cards], $nearby), $travel);
+        }
+
+        if ($outside !== null) {
+            return ['reply' => __('chat.outside_terengganu', ['place' => $outside]), 'campaigns' => []];
+        }
+
         if ($nearby) {
             if ($nearby['found']) {
                 $text = __('chat.nearby_intro', ['place' => $nearby['place']]);
@@ -117,11 +147,17 @@ class ChatController extends Controller
             return $this->withNearby(['reply' => $text, 'campaigns' => $cards], $nearby);
         }
 
-        $hits = $this->keywordHits($message, $cards);
-        if (!$hits) {
+        if (!$cards) {
             return ['reply' => __('chat.no_vouchers'), 'campaigns' => []];
         }
-        $lines = [__('chat.suggest_intro')];
+        $hits = $this->keywordHits($message, $cards, false);
+        $intro = 'chat.suggest_intro';
+        if (!$hits) {
+            // Nothing in the question matched; say so rather than pretend.
+            $hits = array_slice($cards, 0, 2);
+            $intro = 'chat.no_place_intro';
+        }
+        $lines = [__($intro)];
         foreach ($hits as $c) {
             $lines[] = sprintf("• %s (%s) — %s", $c['name'], $c['where'] ?: $c['location'], $c['value']);
         }
@@ -131,10 +167,10 @@ class ChatController extends Controller
         ];
     }
 
-    private function callOpenAI(string $apiKey, string $userMessage, array $cards, ?array $nearby = null): string
+    private function callOpenAI(string $apiKey, string $userMessage, array $cards, ?array $nearby = null, ?array $travel = null, ?string $outside = null): string
     {
         $model = (string) config('config.openai.model', 'gpt-6-luna');
-        $system = "You are SLV's AI Tour Guide for Terengganu tourism. Recommend attractions, food and experiences across Kuala Terengganu, Pulau Redang, Perhentian, Marang, Rantau Abang, Tasik Kenyir, Pulau Duyong, and the Terengganu craft trail. "
+        $system = "You are SLV's AI Tour Guide for Terengganu tourism. Help visitors get around and recommend attractions, food and experiences across Kuala Terengganu, Pulau Redang, Perhentian, Marang, Rantau Abang, Tasik Kenyir, Pulau Duyong, and the Terengganu craft trail. "
                 . "When relevant, mention vouchers from the list you are given and tell the user they can claim them with the buttons below your reply. "
                 . "Be friendly, concise, and reply in the user's language.";
         // Keep the list small and factual: the AI may only talk about these.
@@ -150,7 +186,22 @@ class ChatController extends Controller
         $rules = 'Only mention vouchers from this list, using their exact names and values. '
                . 'Never invent vouchers, discounts, prices, merchants or claim links. '
                . 'The voucher cards with claim buttons are shown under your reply, so do not write links.';
-        if ($nearby && $nearby['found']) {
+        $travelNote = '';
+        if ($travel) {
+            $travelNote = 'The visitor is asking how to get somewhere. Answer that FIRST, before any vouchers: '
+                . 'say where the place is, roughly how far it is from Kuala Terengganu, and the practical ways to get there '
+                . '(car, bus, boat, flight as fits). A "Get directions" Google Maps button is shown under your reply, so mention it instead of writing links. '
+                . 'Facts you can rely on: ' . json_encode($travel['facts'], JSON_UNESCAPED_UNICODE) . '. '
+                . 'Distances are straight-line; say the road trip is longer. Do not invent bus times, fares or ferry schedules. ';
+        }
+        if ($outside !== null) {
+            $vouchersNote = $travelNote . $outside . ' is outside Terengganu and we have no vouchers there; do not suggest any vouchers.';
+        } elseif ($travel && !$list) {
+            $vouchersNote = $travelNote . 'There are no vouchers near that place; do not suggest any.';
+        } elseif ($travel) {
+            $vouchersNote = $travelNote . 'After the travel answer, briefly suggest these vouchers near the destination, nearest first: '
+                . json_encode($list, JSON_UNESCAPED_UNICODE) . '. ' . $rules;
+        } elseif ($nearby && $nearby['found']) {
             $vouchersNote = 'The visitor asked about ' . $nearby['place'] . '. Vouchers near there, nearest first: '
                 . json_encode($list, JSON_UNESCAPED_UNICODE) . '. Answer their question, then suggest these nearby vouchers. ' . $rules;
         } elseif ($nearby && $list) {
