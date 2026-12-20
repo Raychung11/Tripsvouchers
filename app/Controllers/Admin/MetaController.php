@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
+use App\Core\Audit;
 use App\Core\Controller;
 use App\Core\Meta;
 use App\Models\MetaMetric;
@@ -21,8 +22,9 @@ class MetaController extends Controller
 {
     public function index(array $params): void
     {
-        $until = (string) ($_GET['until'] ?? date('Y-m-d'));
-        $since = (string) ($_GET['since'] ?? date('Y-m-d', strtotime('-29 days', strtotime($until))));
+        [$since, $until] = VoucherController::range();
+        $until = $until ?: date('Y-m-d');
+        $since = $since ?: date('Y-m-d', strtotime('-29 days', strtotime($until)));
 
         $this->render('admin/meta/index', [
             'title'         => __('admin.meta.title'),
@@ -39,7 +41,8 @@ class MetaController extends Controller
     /** Manual sync triggered by the admin button. */
     public function sync(array $params): void
     {
-        $this->doSync(30);
+        $n = $this->doSync(30);
+        Audit::log('meta.sync', 'meta', null, ['rows' => $n, 'demo' => !Meta::enabled()]);
         redirect('/admin/meta');
     }
 
@@ -79,6 +82,12 @@ class MetaController extends Controller
             logger('Meta sync failed: ' . $e->getMessage());
             flash('error', __('admin.meta.sync_failed', ['msg' => $e->getMessage()]));
             return 0;
+        }
+
+        if (Meta::enabled()) {
+            // Clear the synthetic rows a demo sync left behind, so they never
+            // mix with real figures.
+            \App\Core\Database::run('DELETE FROM meta_ad_metrics WHERE campaign_id LIKE "demo\\_%"');
         }
 
         $count = 0;

@@ -1,6 +1,6 @@
 <?php
 $banner = \App\Models\Setting::get('hero_about_image');
-$introHtml = \App\Models\Setting::get('intro_about_html');
+$introHtml = \App\Core\Html::clean(\App\Models\Setting::get('intro_about_html'));
 ?>
 <?php if ($banner): ?>
   <div class="page-banner mb-3" style="background-image: url('<?= e(asset_or_upload($banner)) ?>');"></div>

@@ -400,3 +400,44 @@ body.ui-w { background: var(--w-bg); }
 
 /* Desktop already has the language menu in the top bar */
 @media (min-width: 880px) { .w-lang { display: none; } }
+
+/* ── Admin: filters, pager and phone-friendly tables ───────────────── */
+.adm-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 14px 16px; }
+.adm-filters .input { width: auto; flex: 1 1 160px; min-height: 40px; padding: 8px 12px; }
+.adm-filters input[type="search"] { flex: 2 1 220px; }
+.adm-date { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--c-muted); flex: 1 1 170px; }
+.adm-date .input { flex: 1 1 auto; }
+.adm-pager { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-top: 12px; }
+.adm-pager-btns { display: flex; gap: 8px; }
+.adm-count { margin: 12px 0 0; font-size: .85rem; }
+.adm-wrap { overflow-wrap: anywhere; word-break: break-word; }
+.adm-actions { white-space: nowrap; }
+.adm-actions form { display: inline; }
+.adm-list { list-style: none; padding: 0; margin: 0; }
+.adm-list li { padding: 8px 0; border-bottom: 1px solid var(--c-border); gap: 8px; }
+.adm-details summary { cursor: pointer; font-weight: 600; color: var(--w-blue); }
+
+/* Below 720px a wide admin table turns into one card per row,
+   each cell showing its column name, so nothing scrolls sideways. */
+@media (max-width: 719px) {
+  .adm-stack thead { display: none; }
+  .adm-stack, .adm-stack tbody, .adm-stack tr, .adm-stack td { display: block; width: 100%; }
+  .adm-stack tr {
+    background: #fff; border: 1px solid var(--c-border); border-radius: 16px;
+    padding: 10px 14px; margin-bottom: 10px;
+  }
+  .adm-stack tr:hover td { background: transparent; }
+  .adm-stack td {
+    border: 0; padding: 6px 0; display: flex; justify-content: space-between;
+    align-items: flex-start; gap: 12px; text-align: right;
+  }
+  .adm-stack td[data-label]::before {
+    content: attr(data-label); flex: 0 0 auto; max-width: 45%;
+    color: var(--c-muted); font-size: .72rem; font-weight: 600;
+    text-transform: uppercase; letter-spacing: .03em; text-align: left; padding-top: 2px;
+  }
+  .adm-stack td:not([data-label]) { justify-content: flex-start; }
+  .adm-stack td.adm-thumb-cell { display: none; }
+  .adm-stack td.adm-actions { justify-content: flex-end; padding-top: 10px; }
+  .table-wrap:has(.adm-stack) { overflow: visible; }
+}

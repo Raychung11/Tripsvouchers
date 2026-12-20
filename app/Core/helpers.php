@@ -170,3 +170,54 @@ if (!function_exists('logger')) {
         @file_put_contents($dir . '/app.log', $line, FILE_APPEND);
     }
 }
+
+if (!function_exists('admin_can_write')) {
+    /** Admin staff can change things; gov (tourism board) accounts can only look. */
+    function admin_can_write(): bool
+    {
+        return \App\Core\Auth::role() === 'admin';
+    }
+}
+
+if (!function_exists('mask_phone')) {
+    /** Show a visitor phone in full to admin staff, masked to gov viewers. */
+    function mask_phone(?string $phone): string
+    {
+        $phone = (string) $phone;
+        if (admin_can_write() || $phone === '') {
+            return $phone;
+        }
+        $digits = preg_replace('/\D/', '', $phone) ?? '';
+        return strlen($digits) > 4 ? str_repeat('•', 4) . substr($digits, -4) : '••••';
+    }
+}
+
+if (!function_exists('query_url')) {
+    /** Current path with the given query values changed (null removes one). */
+    function query_url(array $changes): string
+    {
+        $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        $q = array_merge($_GET, $changes);
+        $q = array_filter($q, static fn ($v) => $v !== null && $v !== '');
+        return $path . ($q ? '?' . http_build_query($q) : '');
+    }
+}
+
+if (!function_exists('status_pill')) {
+    /** A translated, colour-coded status badge for admin tables. */
+    function status_pill(?string $status): string
+    {
+        $status = (string) $status;
+        $tone = match ($status) {
+            'active', 'paid', 'healthy'               => 'pill-success',
+            'redeemed'                                 => 'pill-info',
+            'suspended', 'failed', 'void', 'ended', 'removed', 'disabled', 'critical' => 'pill-danger',
+            default                                    => 'pill-warning',
+        };
+        $label = __('adm.st.' . $status);
+        if ($label === 'adm.st.' . $status) {
+            $label = $status;
+        }
+        return '<span class="pill ' . $tone . '">' . e($label) . '</span>';
+    }
+}

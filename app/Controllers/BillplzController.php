@@ -147,13 +147,11 @@ class BillplzController extends Controller
             if ($claimed !== 1) {
                 return; // another callback already handled it
             }
-            // Activate the subscription. A merchant the admin suspended stays
-            // suspended; only a new (pending) merchant becomes active here.
+            // Activate the subscription only. The merchant account itself stays
+            // as it is: a new merchant still waits for an admin to approve it,
+            // and a suspended one stays suspended.
             Database::run(
-                'UPDATE merchants
-                 SET subscription_status = "active",
-                     status = CASE WHEN status = "pending" THEN "active" ELSE status END
-                 WHERE id = ?',
+                'UPDATE merchants SET subscription_status = "active" WHERE id = ?',
                 [$row['merchant_id']]
             );
         });

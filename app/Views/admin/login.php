@@ -31,7 +31,7 @@
   <div class="login-card">
     <span class="login-eyebrow">🛡 <?= e(__('nav.admin')) ?></span>
     <h1 class="login-title"><?= e(__('admin.login_title')) ?></h1>
-    <p class="login-subtitle">SLV staff &amp; tourism board access only.</p>
+    <p class="login-subtitle"><?= e(__('adm.login_subtitle')) ?></p>
 
     <form method="post" action="<?= e(url('/admin/login')) ?>">
       <?= csrf_field() ?>
@@ -52,7 +52,7 @@
     </form>
 
     <div class="login-cta">
-      Are you a merchant?
+      <?= e(__('adm.are_you_merchant')) ?>
       <a href="<?= e(url('/merchant/login')) ?>"><?= e(__('merchant.login_title')) ?> →</a>
     </div>
   </div>

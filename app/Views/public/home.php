@@ -11,7 +11,8 @@
  */
 require_once SLV_ROOT . '/app/Views/partials/ui_icons.php';
 
-$introHtml = \App\Models\Setting::get('intro_home_html');
+$introHtml = \App\Core\Html::clean(\App\Models\Setting::get('intro_home_html'));
+$heroImg   = \App\Models\Setting::get('hero_home_image');
 $signedIn  = !empty($_SESSION['visitor_phone_last9']);
 $lang      = \App\Core\Lang::current();
 $backUrl   = urlencode($_SERVER['REQUEST_URI'] ?? '/');
@@ -71,7 +72,7 @@ $typeUrl = fn (string $t) => url('/campaigns') . '?type=' . rawurlencode($t);
 <div class="w-home">
 
   <!-- ── Gradient header ─────────────────────────────────────────── -->
-  <section class="w-head">
+  <section class="w-head"<?php if ($heroImg): ?> style="background: linear-gradient(135deg, rgba(11,63,176,.90) 0%, rgba(46,63,214,.82) 45%, rgba(106,76,255,.78) 100%), url('<?= e(asset_or_upload($heroImg)) ?>') center/cover;"<?php endif; ?>>
     <div class="w-head-glow" aria-hidden="true"></div>
 
     <div class="w-head-slot" data-sticky-slot>
