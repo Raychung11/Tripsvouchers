@@ -1,7 +1,22 @@
-<?php /** @var array $campaigns */ ?>
+<?php
+/** @var array $campaigns */
+$company   = config('config.company', []);
+$waNumber  = preg_replace('/\D+/', '', (string) ($company['whatsapp'] ?? ''));
+$waLink    = $waNumber !== '' ? 'https://wa.me/' . $waNumber : '';
+?>
 <div class="container-sm" style="max-width:680px; margin:0 auto;">
   <div class="flex-between mb-1">
     <h1 class="mt-0 mb-0"><?= e(__('chat.title')) ?> 🤖</h1>
+    <?php if ($waLink): ?>
+      <a href="<?= e($waLink) ?>" target="_blank" rel="noopener"
+         class="btn btn-whatsapp"
+         aria-label="<?= e(__('chat.whatsapp_cta')) ?>">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M20.5 3.5A10.9 10.9 0 0 0 12 .5 11 11 0 0 0 1 11.5c0 1.9.5 3.8 1.5 5.5L1 23l6.2-1.6a11 11 0 0 0 4.8 1.1h.1A11 11 0 0 0 23 11.6a10.9 10.9 0 0 0-2.5-8.1Zm-8.5 17h-.1a9.1 9.1 0 0 1-4.6-1.3l-.3-.2-3.7 1 1-3.6-.2-.3a9.1 9.1 0 1 1 16.9-4.5 9.1 9.1 0 0 1-9 8.9Zm5-6.8c-.3-.1-1.6-.8-1.9-.9s-.4-.1-.6.2-.7.9-.9 1.1-.3.2-.6 0a7.5 7.5 0 0 1-2.2-1.4 8.3 8.3 0 0 1-1.5-1.9c-.2-.3 0-.5.1-.6l.4-.5a2 2 0 0 0 .3-.4.4.4 0 0 0 0-.4c0-.1-.6-1.4-.8-2s-.5-.5-.6-.5h-.6a1.1 1.1 0 0 0-.8.4 3.3 3.3 0 0 0-1 2.5c0 1.5 1 2.9 1.2 3.1a11 11 0 0 0 4.3 3.8c.6.3 1.1.4 1.5.6a3.6 3.6 0 0 0 1.7.1 2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.6-.3Z"/>
+        </svg>
+        <span class="hide-sm" style="margin-left:6px;"><?= e(__('chat.whatsapp_cta')) ?></span>
+      </a>
+    <?php endif; ?>
   </div>
   <div class="chat-shell">
     <div class="chat-msgs" id="chat-msgs">
@@ -23,6 +38,14 @@
       <input type="text" class="input" name="message" id="chat-input" placeholder="<?= e(__('chat.placeholder')) ?>" autocomplete="off" required>
       <button class="btn btn-primary"><?= e(__('chat.send')) ?></button>
     </form>
+    <?php if ($waLink): ?>
+      <div class="chat-escalate">
+        <span class="text-muted"><?= e(__('chat.escalate_prompt')) ?></span>
+        <a href="<?= e($waLink) ?>" target="_blank" rel="noopener" class="chat-escalate-link">
+          <?= e(__('chat.whatsapp_cta')) ?> →
+        </a>
+      </div>
+    <?php endif; ?>
   </div>
 </div>
 

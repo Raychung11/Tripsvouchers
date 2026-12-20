@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="ga" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0A6C86"/>
+      <stop offset="1" stop-color="#1FB59A"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#ga)"/>
+  <circle cx="420" cy="96" r="34" fill="#FFD166"/>
+  <g fill="#ffffff">
+    <ellipse cx="176" cy="206" rx="58" ry="24" transform="rotate(-35 176 206)"/>
+    <ellipse cx="336" cy="206" rx="58" ry="24" transform="rotate(35 336 206)"/>
+    <ellipse cx="192" cy="356" rx="40" ry="18" transform="rotate(40 192 356)"/>
+    <ellipse cx="320" cy="356" rx="40" ry="18" transform="rotate(-40 320 356)"/>
+    <ellipse cx="256" cy="136" rx="32" ry="38"/>
+    <path d="M244 378 L256 410 L268 378 Z"/>
+    <ellipse cx="256" cy="272" rx="94" ry="112"/>
+  </g>
+  <g fill="none" stroke="#14998E" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M256 232 L291 252 L291 292 L256 312 L221 292 L221 252 Z"/>
+    <path d="M256 232 V166 M291 252 L340 224 M291 292 L340 320 M256 312 V378 M221 292 L172 320 M221 252 L172 224"/>
+  </g>
+</svg>

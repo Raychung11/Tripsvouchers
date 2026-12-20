@@ -7,11 +7,15 @@ $active = fn (string $p) => str_starts_with($path, $p) ? 'active' : '';
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0d9488">
+  <meta name="theme-color" content="#0D47A1">
   <title><?= e(($title ?? __('merchant.dashboard')) . ' · ' . __('app.name')) ?></title>
-  <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="<?= e(asset('css/app.css')) ?>?v=<?= (int) @filemtime(SLV_ROOT . '/public/assets/css/app.css') ?>">
+  <link rel="stylesheet" href="<?= e(asset('css/ui.css')) ?>?v=<?= (int) @filemtime(SLV_ROOT . '/public/assets/css/ui.css') ?>">
 </head>
-<body>
+<body class="ui-w">
   <?= (new \App\Core\View())->partial('topbar') ?>
   <div class="app-shell">
     <aside class="app-side">
@@ -35,6 +39,7 @@ $active = fn (string $p) => str_starts_with($path, $p) ? 'active' : '';
       <?= $content ?>
     </main>
   </div>
+  <?= (new \App\Core\View())->partial('mobile_nav') ?>
   <?= \App\Core\View::popScripts() ?>
   <script src="<?= e(asset('js/app.js')) ?>"></script>
 </body>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Core\RateLimit;
 use App\Models\Campaign;
 use App\Models\Location;
 
@@ -24,6 +25,12 @@ class ChatController extends Controller
         if ($message === '') {
             $this->json(['reply' => __('chat.welcome')]);
         }
+
+        // Keep OpenAI costs in check: 20 messages per 10 minutes per IP.
+        if (RateLimit::hit('chat', RateLimit::ip(), 600) > 20) {
+            $this->json(['reply' => __('auth.too_many')], 429);
+        }
+        $message = mb_substr($message, 0, 1000);
 
         $reply = $this->generateReply($message);
         $this->json($reply);
@@ -88,7 +95,7 @@ class ChatController extends Controller
     private function callOpenAI(string $apiKey, string $userMessage, array $cards): string
     {
         $model = (string) config('config.openai.model', 'gpt-4o-mini');
-        $system = "You are SLV's AI Tour Guide for Malaysia tourism. Recommend attractions, food and experiences. "
+        $system = "You are SLV's AI Tour Guide for Terengganu tourism. Recommend attractions, food and experiences across Kuala Terengganu, Pulau Redang, Perhentian, Marang, Rantau Abang, Tasik Kenyir, Pulau Duyong, and the Terengganu craft trail. "
                 . "When relevant, mention available voucher campaigns from the JSON list and tell the user they can claim. "
                 . "Be friendly, concise, and reply in the user's language.";
         $payload = [

@@ -14,7 +14,8 @@ class Redemption
      */
     public static function redeem(array $voucher, array $merchant, ?int $userId = null): array
     {
-        $fee = (float) config('config.pricing.redemption_fee', 1.50);
+        $fee = (float) config('config.pricing.redemption_fee', 2.00);
+        Merchant::expireLapsedSubscriptions();
 
         return Database::transaction(function () use ($voucher, $merchant, $userId, $fee) {
             // Lock merchant row.
