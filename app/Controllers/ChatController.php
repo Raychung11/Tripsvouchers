@@ -94,7 +94,7 @@ class ChatController extends Controller
 
     private function callOpenAI(string $apiKey, string $userMessage, array $cards): string
     {
-        $model = (string) config('config.openai.model', 'gpt-4o-mini');
+        $model = (string) config('config.openai.model', 'gpt-6-luna');
         $system = "You are SLV's AI Tour Guide for Terengganu tourism. Recommend attractions, food and experiences across Kuala Terengganu, Pulau Redang, Perhentian, Marang, Rantau Abang, Tasik Kenyir, Pulau Duyong, and the Terengganu craft trail. "
                 . "When relevant, mention available voucher campaigns from the JSON list and tell the user they can claim. "
                 . "Be friendly, concise, and reply in the user's language.";
@@ -106,7 +106,8 @@ class ChatController extends Controller
                 ['role' => 'user',   'content' => $userMessage],
             ],
             'temperature' => 0.7,
-            'max_tokens'  => 400,
+            'max_completion_tokens' => 400,
+            'reasoning_effort'      => 'none',
         ];
         $ch = curl_init('https://api.openai.com/v1/chat/completions');
         curl_setopt_array($ch, [
