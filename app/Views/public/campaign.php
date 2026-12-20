@@ -1,4 +1,5 @@
-<?php /** @var array $campaign */ /** @var array $merchants */ /** @var bool $claimable */ ?>
+<?php /** @var array $campaign */ /** @var array $merchants */ /** @var bool $claimable */ /** @var bool $coming_soon */
+use App\Models\Merchant; ?>
 <?php
 $bannerImg  = $campaign['banner_image'] ?? null;
 $bannerCss  = 'linear-gradient(135deg, #0B3FB0 0%, #2E3FD6 45%, #6A4CFF 100%)';
@@ -26,6 +27,8 @@ if ($bannerImg) {
     </p>
     <?php if ($claimable): ?>
       <a href="<?= e(url('/claim/' . $campaign['id'])) ?>" class="btn btn-accent btn-lg btn-block mt-2"><?= e(__('campaign.claim_now')) ?></a>
+    <?php elseif (!empty($coming_soon)): ?>
+      <div class="alert alert-info"><strong><?= e(__('campaign.coming_soon')) ?></strong><br><?= e(__('campaign.coming_soon_note')) ?></div>
     <?php else: ?>
       <div class="alert alert-warning"><?= e(__('claim.closed')) ?></div>
     <?php endif; ?>
@@ -42,16 +45,25 @@ if ($bannerImg) {
 <div class="card">
   <h3 class="mt-0"><?= e(__('campaign.merchants')) ?></h3>
   <?php if (empty($merchants)): ?>
-    <p class="text-muted"><?= e(__('campaign.no_campaigns')) ?></p>
+    <p class="text-muted"><?= e(__('campaign.no_shops')) ?></p>
   <?php else: ?>
-    <ul style="list-style:none; padding:0; margin:0;">
-      <?php foreach ($merchants as $m): ?>
-        <li style="padding:10px 0; border-bottom:1px solid var(--c-border);">
-          <strong><?= e($m['business_name']) ?></strong>
-          <div class="text-muted" style="font-size:.9rem;">
+    <ul class="shop-list">
+      <?php foreach ($merchants as $m):
+        $maps = Merchant::mapsUrl($m);
+        $waze = Merchant::wazeUrl($m); ?>
+        <li>
+          <a class="shop-list-name" href="<?= e(Merchant::pageUrl($m)) ?>"><?= e($m['business_name']) ?></a>
+          <div class="text-muted shop-list-meta">
             <?= e(__('merchant.category_options.' . $m['category'])) ?>
             <?php if (!empty($m['address'])): ?> · <?= e($m['address']) ?><?php endif; ?>
           </div>
+          <?php if ($maps || $waze): ?>
+            <div class="shop-dir">
+              <?php if ($maps): ?><a class="shop-dir-btn" href="<?= e($maps) ?>" target="_blank" rel="noopener">📍 Google Maps</a><?php endif; ?>
+              <?php if ($waze): ?><a class="shop-dir-btn" href="<?= e($waze) ?>" target="_blank" rel="noopener">🚗 Waze</a><?php endif; ?>
+              <a class="shop-dir-btn ghost" href="<?= e(Merchant::pageUrl($m)) ?>"><?= e(__('campaign.view_shop')) ?> ›</a>
+            </div>
+          <?php endif; ?>
         </li>
       <?php endforeach; ?>
     </ul>

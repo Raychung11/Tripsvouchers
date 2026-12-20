@@ -8,6 +8,7 @@ use App\Core\Database;
 use App\Core\RateLimit;
 use App\Core\Token;
 use App\Models\Campaign;
+use App\Models\Merchant;
 use App\Models\Voucher;
 
 class VoucherController extends Controller
@@ -17,10 +18,12 @@ class VoucherController extends Controller
         $campaign = $this->resolveCampaign((string) $params['campaign']);
         if (!$campaign) { http_response_code(404); $this->render('errors/404', ['title' => 'Not found']); return; }
 
+        Merchant::expireLapsedSubscriptions();
         $this->render('public/claim_form', [
-            'title'     => __('claim.title'),
-            'campaign'  => $campaign,
-            'claimable' => Campaign::claimable($campaign),
+            'title'       => __('claim.title'),
+            'campaign'    => $campaign,
+            'claimable'   => Campaign::claimable($campaign),
+            'coming_soon' => Campaign::comingSoon($campaign),
         ]);
     }
 
@@ -52,8 +55,9 @@ class VoucherController extends Controller
             redirect('/claim/' . urlencode((string) $params['campaign']));
         }
 
+        Merchant::expireLapsedSubscriptions();
         if (!Campaign::claimable($campaign)) {
-            flash('error', __('claim.closed'));
+            flash('error', Campaign::comingSoon($campaign) ? __('campaign.coming_soon_note') : __('claim.closed'));
             redirect('/campaigns/' . $campaign['id']);
         }
 

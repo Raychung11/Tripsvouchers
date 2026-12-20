@@ -20,7 +20,9 @@
       <h2 class="mt-0"><?= e(__('claim.title')) ?></h2>
       <p class="text-muted"><?= e(__('claim.subtitle')) ?></p>
 
-      <?php if (!$claimable): ?>
+      <?php if (!$claimable && !empty($coming_soon)): ?>
+        <div class="alert alert-info"><strong><?= e(__('campaign.coming_soon')) ?></strong><br><?= e(__('campaign.coming_soon_note')) ?></div>
+      <?php elseif (!$claimable): ?>
         <div class="alert alert-warning"><?= e(__('claim.closed')) ?></div>
       <?php else: ?>
         <form method="post" action="<?= e(url('/claim/' . $campaign['id'])) ?>" novalidate>

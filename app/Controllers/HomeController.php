@@ -67,7 +67,13 @@ class HomeController extends Controller
 
     public function index(array $params): void
     {
-        $campaigns = Campaign::active();
+        Merchant::expireLapsedSubscriptions();
+        // Home only shows vouchers a visitor can use today; ones with no shop
+        // yet stay on /campaigns marked "Coming soon".
+        $campaigns = array_values(array_filter(
+            Campaign::active(),
+            fn (array $c) => (int) ($c['shop_count'] ?? 0) > 0
+        ));
         $this->render('public/home', [
             'title'     => __('app.tagline'),
             'campaigns' => $campaigns,
@@ -76,6 +82,7 @@ class HomeController extends Controller
 
     public function campaigns(array $params): void
     {
+        Merchant::expireLapsedSubscriptions();
         $this->render('public/campaigns', [
             'title'     => __('campaign.list_title'),
             'campaigns' => Campaign::active(),
@@ -96,11 +103,13 @@ class HomeController extends Controller
             $this->render('errors/404', ['title' => 'Not found']);
             return;
         }
+        Merchant::expireLapsedSubscriptions();
         $this->render('public/campaign', [
-            'title'     => $campaign['campaign_name'],
-            'campaign'  => $campaign,
-            'merchants' => Campaign::merchants((int) $campaign['id']),
-            'claimable' => Campaign::claimable($campaign),
+            'title'       => $campaign['campaign_name'],
+            'campaign'    => $campaign,
+            'merchants'   => Campaign::publicMerchants((int) $campaign['id']),
+            'claimable'   => Campaign::claimable($campaign),
+            'coming_soon' => Campaign::comingSoon($campaign),
         ]);
     }
 
@@ -109,6 +118,23 @@ class HomeController extends Controller
         $this->render('public/merchants', [
             'title'     => __('nav.merchants'),
             'merchants' => Merchant::publicListing(),
+        ]);
+    }
+
+    /** Public shop page: /merchants/12 or /merchants/12-shop-name */
+    public function merchant(array $params): void
+    {
+        $id = (int) (preg_match('/^(\d+)/', (string) ($params['id'] ?? ''), $mm) ? $mm[1] : 0);
+        $merchant = $id > 0 ? Merchant::publicFind($id) : null;
+        if (!$merchant) {
+            http_response_code(404);
+            $this->render('errors/404', ['title' => 'Not found']);
+            return;
+        }
+        $this->render('public/merchant_show', [
+            'title'     => $merchant['business_name'],
+            'merchant'  => $merchant,
+            'campaigns' => Merchant::publicCampaigns($id),
         ]);
     }
 
