@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Core\Controller;
+use App\Core\RateLimit;
 use App\Models\Campaign;
 use App\Models\Location;
 
@@ -24,6 +25,12 @@ class ChatController extends Controller
         if ($message === '') {
             $this->json(['reply' => __('chat.welcome')]);
         }
+
+        // Keep OpenAI costs in check: 20 messages per 10 minutes per IP.
+        if (RateLimit::hit('chat', RateLimit::ip(), 600) > 20) {
+            $this->json(['reply' => __('auth.too_many')], 429);
+        }
+        $message = mb_substr($message, 0, 1000);
 
         $reply = $this->generateReply($message);
         $this->json($reply);

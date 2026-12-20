@@ -22,7 +22,7 @@ class AuthController extends Controller
         flash_input(['email' => $email]);
 
         if (!Auth::attempt($email, $password, 'merchant')) {
-            flash('error', __('auth.invalid'));
+            flash('error', Auth::lockedOut($email) ? __('auth.too_many') : __('auth.invalid'));
             redirect('/merchant/login');
         }
         redirect('/merchant/dashboard');

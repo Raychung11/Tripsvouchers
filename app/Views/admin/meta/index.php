@@ -59,10 +59,12 @@ $presetActive = function (int $days) use ($since, $until): string {
       <?php endif; ?>
     </p>
   </div>
+  <?php if (admin_can_write()): ?>
   <form method="post" action="<?= e(url('/admin/meta/sync')) ?>">
     <?= csrf_field() ?>
     <button class="btn btn-primary"><?= e(__('admin.meta.sync_now')) ?> ↻</button>
   </form>
+  <?php endif; ?>
 </div>
 
 <!-- Date range filter -->

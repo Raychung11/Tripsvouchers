@@ -1,7 +1,7 @@
 <?php /** @var array $campaign */ /** @var array $merchants */ /** @var bool $claimable */ ?>
 <?php
 $bannerImg  = $campaign['banner_image'] ?? null;
-$bannerCss  = 'linear-gradient(135deg, var(--c-primary), var(--c-primary-dk))';
+$bannerCss  = 'linear-gradient(135deg, #0B3FB0 0%, #2E3FD6 45%, #6A4CFF 100%)';
 if ($bannerImg) {
     $bannerCss = 'linear-gradient(135deg, rgba(13,71,161,.82), rgba(9,52,121,.88)), url(\'' . e(asset_or_upload($bannerImg)) . '\') center / cover no-repeat';
 }

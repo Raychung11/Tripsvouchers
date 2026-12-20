@@ -14,6 +14,8 @@
  * upload deploys the whole mobile-nav component end-to-end.
  */
 
+require_once SLV_ROOT . '/app/Views/partials/ui_icons.php';
+
 $role = \App\Core\Auth::role();
 $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $lang = \App\Core\Lang::current();
@@ -30,26 +32,32 @@ $isActive = function (string $url) use ($path): bool {
 // Role-specific tabs (max 4 + "More" = 5 total)
 if ($role === 'admin' || $role === 'gov') {
     $tabs = [
-        ['url' => '/admin',                'icon' => '📊', 'label' => __('admin.dashboard')],
-        ['url' => '/admin/merchants',      'icon' => '🏪', 'label' => __('admin.merchants')],
-        ['url' => '/admin/campaigns',      'icon' => '🎯', 'label' => __('admin.campaigns')],
-        ['url' => '/admin/analytics',      'icon' => '📈', 'label' => __('admin.analytics')],
+        ['url' => '/admin',                'icon' => 'chart', 'label' => __('admin.dashboard')],
+        ['url' => '/admin/merchants',      'icon' => 'store', 'label' => __('admin.merchants')],
+        ['url' => '/admin/campaigns',      'icon' => 'target', 'label' => __('admin.campaigns')],
+        ['url' => '/admin/analytics',      'icon' => 'grid', 'label' => __('admin.analytics')],
     ];
     $more = [
         ['url' => '/admin/locations',   'label' => __('admin.locations')],
         ['url' => '/admin/vouchers',    'label' => __('admin.vouchers')],
         ['url' => '/admin/redemptions', 'label' => __('admin.redemptions')],
+        ['url' => '/admin/payments',    'label' => __('adm.payments')],
         ['url' => '/admin/wallet',      'label' => __('admin.wallet')],
         ['url' => '/admin/meta',        'label' => __('admin.meta.nav')],
-        ['url' => '/admin/site',        'label' => __('admin.site_settings')],
     ];
+    if ($role === 'admin') {
+        $more[] = ['url' => '/admin/site',     'label' => __('admin.site_settings')];
+        $more[] = ['url' => '/admin/staff',    'label' => __('adm.staff')];
+        $more[] = ['url' => '/admin/activity', 'label' => __('adm.activity')];
+    }
+    $more[] = ['url' => '/admin/account', 'label' => __('adm.my_account')];
     $logoutUrl = '/admin/logout';
 } elseif ($role === 'merchant') {
     $tabs = [
-        ['url' => '/merchant',             'icon' => '📊', 'label' => __('merchant.dashboard')],
-        ['url' => '/merchant/scanner',     'icon' => '📷', 'label' => __('merchant.scanner'),     'primary' => true],
-        ['url' => '/merchant/wallet',      'icon' => '💼', 'label' => __('merchant.wallet')],
-        ['url' => '/merchant/redemptions', 'icon' => '📋', 'label' => __('merchant.redemptions')],
+        ['url' => '/merchant',             'icon' => 'chart', 'label' => __('merchant.dashboard')],
+        ['url' => '/merchant/scanner',     'icon' => 'scan', 'label' => __('merchant.scanner')],
+        ['url' => '/merchant/wallet',      'icon' => 'wallet', 'label' => __('merchant.wallet')],
+        ['url' => '/merchant/redemptions', 'icon' => 'list', 'label' => __('merchant.redemptions')],
     ];
     $more = [
         ['url' => '/merchant/subscription', 'label' => __('merchant.subscription')],
@@ -61,10 +69,10 @@ if ($role === 'admin' || $role === 'gov') {
 } else {
     // Visitor (anonymous or signed in via /my)
     $tabs = [
-        ['url' => '/',           'icon' => '🏠', 'label' => __('nav.home')],
-        ['url' => '/campaigns',  'icon' => '🎫', 'label' => __('nav.campaigns')],
-        ['url' => '/chat',       'icon' => '💬', 'label' => __('nav.chat'),         'primary' => true],
-        ['url' => '/my',         'icon' => '🎟', 'label' => __('nav.my_vouchers')],
+        ['url' => '/',           'icon' => 'home', 'label' => __('nav.home')],
+        ['url' => '/campaigns',  'icon' => 'ticket', 'label' => __('ui.tab_vouchers')],
+        ['url' => '/chat',       'icon' => 'chat', 'label' => __('ui.sc_ai')],
+        ['url' => '/my',         'icon' => 'user', 'label' => __('nav.my_vouchers')],
     ];
     $more = [
         ['url' => '/merchants',     'label' => __('nav.merchants')],
@@ -74,7 +82,6 @@ if ($role === 'admin' || $role === 'gov') {
         ['url' => '/privacy',       'label' => __('footer.link_privacy')],
         ['url' => '/terms',         'label' => __('footer.link_terms')],
         ['url' => '/merchant/login','label' => __('merchant.login_title')],
-        ['url' => '/admin/login',   'label' => __('admin.login_title')],
     ];
     // Visitor "logout" — only show when /my session is active
     $logoutUrl = !empty($_SESSION['visitor_phone_last9']) ? '/my/logout' : null;
@@ -87,55 +94,45 @@ $languages = [
 ];
 ?>
 <style>
-/* ── Bottom tab bar ─────────────────────────────────────────────────── */
+/* ── Floating bottom tab bar (rounded, wallet-app style) ────────────── */
 .mobile-nav { display: none; }
 @media (max-width: 879px) {
   .mobile-nav {
     display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
-    position: fixed; bottom: 0; left: 0; right: 0; z-index: 90;
-    background: rgba(255,255,255,.92);
-    backdrop-filter: saturate(180%) blur(14px);
-    -webkit-backdrop-filter: saturate(180%) blur(14px);
-    border-top: 1px solid rgba(15,23,42,.08);
-    padding-bottom: env(safe-area-inset-bottom, 0);
-    box-shadow: 0 -2px 14px rgba(15,23,42,.06);
+    position: fixed; z-index: 90;
+    left: 12px; right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0));
+    padding: 6px;
+    background: rgba(255,255,255,.86);
+    backdrop-filter: saturate(180%) blur(18px);
+    -webkit-backdrop-filter: saturate(180%) blur(18px);
+    border: 1px solid rgba(15,23,42,.08);
+    border-radius: 999px;
+    box-shadow: 0 10px 30px rgba(15,23,42,.16), 0 2px 6px rgba(15,23,42,.06);
   }
   /* Reserve space at the bottom so content isn't hidden behind the bar */
-  body { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0)); }
+  body { padding-bottom: calc(92px + env(safe-area-inset-bottom, 0)); }
   /* Hide the topbar text links on mobile — bottom nav takes over */
   .topbar nav > a { display: none !important; }
   .topbar { box-shadow: none; }
 }
 .mn-tab {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 3px; padding: 8px 4px; min-height: 60px;
-  text-decoration: none; color: #64748b;
+  gap: 2px; padding: 7px 2px; min-height: 56px;
+  text-decoration: none; color: #1f2937;
   background: transparent; border: 0; cursor: pointer;
-  font-family: inherit; font-size: .68rem;
+  font-family: inherit; border-radius: 999px;
   position: relative;
-  transition: color .15s ease;
-  -webkit-tap-highlight-color: rgba(13,71,161,.2);
+  transition: background .15s ease, color .15s ease;
+  -webkit-tap-highlight-color: transparent;
 }
-.mn-tab:hover, .mn-tab:focus-visible { color: var(--c-primary, #0D47A1); text-decoration: none; outline: none; }
-.mn-tab.active { color: var(--c-primary, #0D47A1); }
-.mn-tab.active::before {
-  content: ''; position: absolute; top: 0; left: 50%;
-  transform: translateX(-50%);
-  width: 28px; height: 3px;
-  background: var(--c-primary, #0D47A1);
-  border-radius: 0 0 4px 4px;
-}
-.mn-icon { font-size: 1.45rem; line-height: 1; }
-.mn-label { font-size: .68rem; font-weight: 500; line-height: 1.1; }
-.mn-tab.primary .mn-icon {
-  background: linear-gradient(135deg, #0D47A1, #66BB6A);
-  color: #fff; width: 44px; height: 44px; border-radius: 50%;
-  display: grid; place-items: center;
-  box-shadow: 0 4px 14px rgba(13,71,161,.30);
-  margin-top: -16px;  /* lift the FAB-ish primary action */
-}
-.mn-tab.primary { padding-top: 18px; }
-.mn-tab.primary.active::before { display: none; }
+.mn-tab:hover, .mn-tab:focus-visible { color: #1f2937; text-decoration: none; outline: none; background: rgba(15,23,42,.05); }
+.mn-tab.active { background: rgba(15,23,42,.08); color: #0f172a; }
+.mn-tab.active .mn-label { font-weight: 700; }
+.mn-icon { line-height: 1; display: grid; place-items: center; }
+.mn-icon .ui-ico { width: 25px; height: 25px; stroke-width: 1.9; }
+.mn-tab.active .mn-icon .ui-ico { stroke-width: 2.3; }
+.mn-label { font-size: .68rem; font-weight: 600; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 
 /* ── Slide-up "More" sheet ──────────────────────────────────────────── */
 .mobile-sheet {
@@ -199,12 +196,12 @@ body.sheet-open { overflow: hidden; }
     <a href="<?= e(url($t['url'])) ?>"
        class="<?= e(implode(' ', $cls)) ?>"
        <?= $active ? 'aria-current="page"' : '' ?>>
-      <span class="mn-icon"><?= $t['icon'] ?></span>
+      <span class="mn-icon"><?= ui_icon($t['icon']) ?></span>
       <span class="mn-label"><?= e($t['label']) ?></span>
     </a>
   <?php endforeach; ?>
   <button type="button" class="mn-tab" data-mobile-more aria-haspopup="true" aria-controls="mobileSheet">
-    <span class="mn-icon">☰</span>
+    <span class="mn-icon"><?= ui_icon('menu') ?></span>
     <span class="mn-label"><?= e(__('nav.more')) ?></span>
   </button>
 </nav>

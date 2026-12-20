@@ -2,8 +2,8 @@
 #
 # Place at /public_html/.htaccess (sibling of index.php, app/, config/, etc.)
 #
-# - Blocks direct HTTP access to .env and the app/, config/, database/,
-#   storage/ directories.
+# - Blocks direct HTTP access to dotfiles (.env, .git/), README.md and the
+#   app/, config/, database/, storage/, deploy/ directories.
 # - Maps /assets/* to /public/assets/* so existing asset URLs resolve
 #   without moving any files.
 # - Routes everything else through index.php (the front controller).
@@ -16,14 +16,21 @@ DirectoryIndex index.php
     RewriteBase /
 
     # Block sensitive paths
-    RewriteRule ^(\.env|\.git|composer\.(json|lock))$           - [F,L]
-    RewriteRule ^(app|config|database|storage)(/.*)?$           - [F,L]
+    # Any dotfile or dot-folder anywhere (.env, .git/..., .htaccess), except
+    # .well-known/ which SSL certificate checks need.
+    RewriteCond %{REQUEST_URI} !^/\.well-known/
+    RewriteRule (^|/)\. - [F,L]
+    RewriteRule ^(composer\.(json|lock)|README\.md)$            - [F,L]
+    RewriteRule ^(app|config|database|storage|deploy)(/.*)?$    - [F,L]
 
     # Map /assets/* -> /public/assets/* (CSS, JS, images live in public/)
     RewriteRule ^assets/(.*)$ public/assets/$1 [L]
 
     # Map /uploads/* -> /public/uploads/* (admin-uploaded banners + site images)
     RewriteRule ^uploads/(.*)$ public/uploads/$1 [L]
+
+    # PWA files live in public/ but must be served from the site root
+    RewriteRule ^(manifest\.webmanifest|sw\.js)$ public/$1 [L]
 
     # Pass through real files / directories
     RewriteCond %{REQUEST_FILENAME} -f [OR]

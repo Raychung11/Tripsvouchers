@@ -5,6 +5,7 @@ namespace App\Controllers\Admin;
 
 use App\Core\Controller;
 use App\Core\Database;
+use App\Core\Meta;
 use App\Models\MetaMetric;
 
 class DashboardController extends Controller
@@ -16,11 +17,17 @@ class DashboardController extends Controller
             'campaigns'    => (int) Database::value('SELECT COUNT(*) FROM campaigns'),
             'claimed'      => (int) Database::value('SELECT COUNT(*) FROM vouchers'),
             'redeemed'     => (int) Database::value('SELECT COUNT(*) FROM redemptions'),
-            'visitors'     => (int) Database::value('SELECT COUNT(DISTINCT customer_phone) FROM vouchers'),
-            'revenue'      => (float) Database::value('SELECT COALESCE(SUM(redemption_fee),0) FROM redemptions'),
+            'visitors'     => self::visitorCount(),
+            'fees'         => (float) Database::value('SELECT COALESCE(SUM(redemption_fee),0) FROM redemptions'),
+            'subs'         => (float) Database::value('SELECT COALESCE(SUM(annual_fee),0) FROM merchant_subscriptions WHERE payment_status = "paid"'),
             'wallet_total' => (float) Database::value('SELECT COALESCE(SUM(wallet_balance),0) FROM merchants'),
             'pending'      => (int) Database::value('SELECT COUNT(*) FROM merchants WHERE status = "pending"'),
+            'pending_paid' => (int) Database::value(
+                'SELECT COUNT(*) FROM merchants m WHERE m.status = "pending"
+                   AND EXISTS (SELECT 1 FROM merchant_subscriptions s WHERE s.merchant_id = m.id AND s.payment_status = "paid")'
+            ),
         ];
+        $totals['revenue'] = $totals['fees'] + $totals['subs'];
 
         $daily = Database::all(
             'SELECT DATE(redeemed_at) AS d, COUNT(*) AS c
@@ -45,7 +52,8 @@ class DashboardController extends Controller
         // Last-30d Meta WhatsApp metrics (zero if not yet synced)
         $metaSince = date('Y-m-d', strtotime('-29 days'));
         $metaUntil = date('Y-m-d');
-        $meta = MetaMetric::totals($metaSince, $metaUntil);
+        // Only real Meta figures go on the dashboard; demo data stays on the Meta page.
+        $meta = Meta::enabled() ? MetaMetric::totals($metaSince, $metaUntil) : null;
 
         $this->render('admin/dashboard', [
             'title'         => __('admin.dashboard'),
@@ -55,5 +63,18 @@ class DashboardController extends Controller
             'top_campaigns' => $topCampaigns,
             'meta'          => $meta,
         ]);
+    }
+
+    /** Count people, not phone spellings: 012-345 6789 and +6012 3456789 are one visitor. */
+    private static function visitorCount(): int
+    {
+        try {
+            return (int) Database::value(
+                "SELECT COUNT(DISTINCT RIGHT(REGEXP_REPLACE(customer_phone, '[^0-9]', ''), 9)) FROM vouchers"
+            );
+        } catch (\Throwable $e) {
+            // Older MySQL without REGEXP_REPLACE: fall back to the raw count.
+            return (int) Database::value('SELECT COUNT(DISTINCT customer_phone) FROM vouchers');
+        }
     }
 }

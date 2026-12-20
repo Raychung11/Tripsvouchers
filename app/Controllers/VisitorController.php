@@ -5,6 +5,7 @@ namespace App\Controllers;
 
 use App\Core\Controller;
 use App\Core\Database;
+use App\Core\RateLimit;
 
 /**
  * Visitor "find my vouchers" — a phone-based lookup so tourists can come
@@ -39,6 +40,12 @@ class VisitorController extends Controller
         $errors = $this->validate(['phone' => 'required|min:7'], ['phone' => $phone]);
         if ($errors) {
             flash('errors', $errors);
+            redirect('/my');
+        }
+
+        // Slow down anyone trying number after number: 10 lookups per hour per IP.
+        if (RateLimit::hit('my-lookup', RateLimit::ip(), 3600) > 10) {
+            flash('error', __('auth.too_many'));
             redirect('/my');
         }
 

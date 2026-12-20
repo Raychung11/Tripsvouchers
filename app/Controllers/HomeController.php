@@ -61,7 +61,6 @@ class HomeController extends Controller
         $this->json([
             'ok'   => $db,
             'db'   => $db,
-            'env'  => (string) env('APP_ENV', 'production'),
             'time' => date('c'),
         ], $db ? 200 : 503);
     }

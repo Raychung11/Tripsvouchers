@@ -36,12 +36,9 @@ mysql -u root -p slv_voucher < database/seed.sql
 php -S localhost:8000 -t public
 ```
 
-Default seeded accounts:
-
-| Role     | Email                    | Password  |
-|----------|--------------------------|-----------|
-| Admin    | admin@slvgroup.my        | admin123  |
-| Merchant | merchant@demo.my         | merchant123 |
+The seed file creates demo admin and merchant accounts for local testing.
+Change every seeded password straight after seeding, and never load
+`seed.sql` into a production database.
 
 ## Project structure
 
