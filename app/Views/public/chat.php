@@ -32,6 +32,7 @@ $waLink    = $waNumber !== '' ? 'https://wa.me/' . $waNumber : '';
           </ul>
         </div>
       <?php endif; ?>
+      <div class="chat-msg bot">📍 <?= e(__('chat.try_place')) ?></div>
     </div>
     <form class="chat-input" id="chat-form">
       <?= csrf_field() ?>
@@ -53,6 +54,7 @@ $waLink    = $waNumber !== '' ? 'https://wa.me/' . $waNumber : '';
 $endpoint = url('/chat/message');
 $voucher = __('chat.voucher_cta');
 $loading = __('common.loading');
+$redeemAt = __('chat.redeem_at');
 \App\Core\View::pushScript('<script>
 (function(){
   const form = document.getElementById("chat-form");
@@ -67,22 +69,32 @@ $loading = __('common.loading');
     list.scrollTop = list.scrollHeight;
     return d;
   }
-  function addCampaigns(cards) {
+  function addCampaigns(cards, nearby) {
     if (!cards || !cards.length) return;
     const d = document.createElement("div");
-    d.className = "chat-msg bot";
-    const ul = document.createElement("ul");
-    ul.style.margin = "6px 0 0"; ul.style.paddingLeft = "1.2em";
+    d.className = "chat-msg bot chat-vouchers";
+    if (nearby && nearby.title) {
+      const h = document.createElement("div");
+      h.className = "chat-vouchers-title";
+      h.textContent = "📍 " + nearby.title;
+      d.appendChild(h);
+    }
     cards.slice(0,3).forEach(c => {
-      const li = document.createElement("li");
-      li.innerHTML = "<strong></strong> — <span></span> · <a class=\"link\"></a>";
-      li.querySelector("strong").textContent = c.name;
-      li.querySelector("span").textContent = c.value;
-      const a = li.querySelector("a");
-      a.href = c.claim_url; a.textContent = "' . addslashes($voucher) . '";
-      ul.appendChild(li);
+      const card = document.createElement("a");
+      card.className = "chat-voucher";
+      card.href = c.claim_url;
+      card.innerHTML = "<span class=\"cv-top\"><strong></strong><span class=\"cv-value\"></span></span>"
+        + "<span class=\"cv-meta\"></span><span class=\"cv-cta\"></span>";
+      card.querySelector("strong").textContent = "🎁 " + c.name;
+      card.querySelector(".cv-value").textContent = c.value;
+      const meta = [];
+      if (c.merchant) meta.push("' . addslashes($redeemAt) . ' " + c.merchant + (c.where ? ", " + c.where : ""));
+      if (c.distance) meta.push(c.distance);
+      const m = card.querySelector(".cv-meta");
+      if (meta.length) m.textContent = meta.join(" · "); else m.remove();
+      card.querySelector(".cv-cta").textContent = "' . addslashes($voucher) . ' →";
+      d.appendChild(card);
     });
-    d.appendChild(ul);
     list.appendChild(d);
     list.scrollTop = list.scrollHeight;
   }
@@ -101,7 +113,7 @@ $loading = __('common.loading');
       const data = await res.json();
       loading.remove();
       add(data.reply || "...", "bot");
-      addCampaigns(data.campaigns);
+      addCampaigns(data.campaigns, data.nearby);
     } catch (err) {
       loading.textContent = "Sorry, something went wrong.";
     }

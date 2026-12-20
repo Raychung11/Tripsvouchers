@@ -506,6 +506,15 @@ textarea { min-height: 100px; }
 .chat-msg.user { align-self: flex-end; background: var(--c-primary); color: #fff; border-bottom-right-radius: 4px; }
 .chat-msg.bot  { align-self: flex-start; background: #f1f5f9; color: var(--c-text); border-bottom-left-radius: 4px; }
 .chat-msg.bot a { color: var(--c-primary-dk); }
+.chat-vouchers { display: flex; flex-direction: column; gap: 8px; }
+.chat-vouchers-title { font-weight: 600; }
+.chat-msg.bot a.chat-voucher { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px;
+  background: #fff; border: 1px solid #e2e8f0; color: var(--c-text); text-decoration: none; }
+.chat-msg.bot a.chat-voucher:hover { border-color: var(--c-primary); }
+.chat-voucher .cv-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.chat-voucher .cv-value { font-weight: 700; color: var(--c-primary-dk); white-space: nowrap; }
+.chat-voucher .cv-meta { font-size: .85rem; color: #64748b; }
+.chat-voucher .cv-cta { font-size: .85rem; font-weight: 600; color: var(--c-primary-dk); }
 .chat-input {
   display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--c-border);
   background: #fff;
