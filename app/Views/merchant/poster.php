@@ -20,7 +20,7 @@
   <div class="qr-card"><div data-qr="<?= e($claim_url) ?>" data-qr-size="240"></div></div>
   <p style="font-size:1.2rem; margin: 16px 0 0;">📱 Scan to claim your voucher</p>
   <p style="font-size:.85rem; opacity:.85; margin-top:8px;"><?= e($claim_url) ?></p>
-  <p style="margin-top:24px; opacity:.85;">Powered by SLV Voucher Goodie</p>
+  <p style="margin-top:24px; opacity:.85;">Powered by Voucher Goodie</p>
 </div>
 <?php
 \App\Core\View::pushScript('<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>');

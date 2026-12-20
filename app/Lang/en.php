@@ -2,7 +2,7 @@
 
 return [
     'app' => [
-        'name'        => 'SLV Voucher Goodie',
+        'name'        => 'Voucher Goodie',
         'tagline'     => 'AI Tourism Engagement & Merchant Voucher Ecosystem',
         'positioning' => 'SLV transforms tourism campaigns into measurable AI-powered visitor engagement ecosystems.',
     ],
@@ -669,7 +669,7 @@ return [
         'privacy_p5'     => 'You may access, correct, withdraw consent or request deletion of your personal data by emailing :email. We will respond within 21 days.',
 
         'terms_title'    => 'Terms of Service',
-        'terms_intro'    => 'These terms govern your use of the SLV Voucher Goodie platform. By claiming a voucher or registering as a merchant, you agree to these terms.',
+        'terms_intro'    => 'These terms govern your use of the Voucher Goodie platform. By claiming a voucher or registering as a merchant, you agree to these terms.',
         'terms_h1'       => '1. Vouchers',
         'terms_p1'       => 'Vouchers are issued instantly on claim and are valid only at participating merchants during the campaign period printed on the voucher. Vouchers cannot be exchanged for cash and are single-use unless otherwise stated.',
         'terms_h2'       => '2. Merchant subscription',
@@ -759,7 +759,7 @@ return [
         'help_title'             => 'Need help?',
         'faq'                    => 'FAQ',
         'chat_now'               => 'Chat now',
-        'footer_note'            => 'SLV Voucher Goodie · Tourism vouchers for Terengganu',
+        'footer_note'            => 'Voucher Goodie · Tourism vouchers for Terengganu',
         'all'                    => 'All',
         'no_match'               => 'No vouchers match your search.',
     ],
