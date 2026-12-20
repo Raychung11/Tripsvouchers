@@ -59,6 +59,48 @@ class ScannerController extends Controller
         redirect('/merchant/redemptions');
     }
 
+    /**
+     * Look a voucher up without redeeming it, so the merchant can check the
+     * value and customer before confirming. Same checks as Redemption::redeem.
+     */
+    public function check(array $params): void
+    {
+        Merchant::expireLapsedSubscriptions();
+        $merchant = Merchant::findByUserId((int) Auth::id());
+        $voucher = $this->resolveVoucher((string) $this->input('code', ''), (string) $this->input('token', ''));
+        if (!$voucher) {
+            $this->json(['ok' => false, 'message' => __('redemption.invalid')], 422);
+        }
+        [$canRedeem, $reason] = Merchant::canRedeem($merchant);
+        if (!$canRedeem) {
+            $this->json(['ok' => false, 'message' => $reason], 422);
+        }
+        $problem = match (true) {
+            $voucher['status'] === 'redeemed' => __('redemption.already'),
+            $voucher['status'] === 'void'     => __('redemption.void'),
+            $voucher['status'] === 'expired'
+                || (!empty($voucher['expired_at']) && strtotime((string) $voucher['expired_at']) < time())
+                                               => __('redemption.expired'),
+            !Campaign::isMerchantInCampaign((int) $voucher['campaign_id'], (int) $merchant['id'])
+                                               => __('redemption.not_a_member'),
+            default                            => null,
+        };
+        if ($problem !== null) {
+            $this->json(['ok' => false, 'message' => $problem], 422);
+        }
+        $campaign = Campaign::find((int) $voucher['campaign_id']);
+        $first = trim((string) strtok(trim((string) $voucher['customer_name']), ' '));
+        $this->json([
+            'ok'           => true,
+            'voucher_code' => $voucher['voucher_code'],
+            'campaign'     => (string) ($campaign['campaign_name'] ?? ''),
+            'value'        => rm($campaign['voucher_value'] ?? 0),
+            'customer'     => $first,
+            'expires'      => !empty($voucher['expired_at']) ? date('Y-m-d', strtotime((string) $voucher['expired_at'])) : '',
+            'fee_note'     => __('ux.fee_note', ['fee' => number_format((float) config('config.pricing.redemption_fee', 2.00), 2)]),
+        ]);
+    }
+
     private function resolveVoucher(string $code, string $token): ?array
     {
         $code = trim($code);

@@ -10,6 +10,9 @@
 echo (new \App\Core\View())->partial('header', [
     'title'           => $title ?? '',
     'container_class' => $container_class ?? '',
+    'description'     => $description ?? null,
+    'og_image'        => $og_image ?? null,
+    'json_ld'         => $json_ld ?? null,
 ]);
 ?>
 <?= (new \App\Core\View())->partial('flash', ['_flash' => $_flash, '_errors' => $_errors]) ?>

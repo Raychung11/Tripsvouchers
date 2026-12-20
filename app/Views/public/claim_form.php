@@ -25,7 +25,7 @@
       <?php elseif (!$claimable): ?>
         <div class="alert alert-warning"><?= e(__('claim.closed')) ?></div>
       <?php else: ?>
-        <form method="post" action="<?= e(url('/claim/' . $campaign['id'])) ?>" novalidate>
+        <form method="post" action="<?= e(url('/claim/' . $campaign['id'])) ?>" novalidate data-remember-profile>
           <?= csrf_field() ?>
           <div class="field">
             <label for="name"><?= e(__('claim.name')) ?></label>

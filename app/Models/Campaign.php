@@ -34,7 +34,8 @@ class Campaign
                 (SELECT COUNT(*) FROM campaign_merchants cm
                  JOIN merchants m ON m.id = cm.merchant_id
                  WHERE cm.campaign_id = c.id AND cm.status = 'active'
-                   AND m.status = 'active' AND m.subscription_status = 'active') AS shop_count
+                   AND m.status = 'active' AND m.subscription_status = 'active') AS shop_count,
+                (SELECT COUNT(*) FROM vouchers v WHERE v.campaign_id = c.id) AS claimed_count
              FROM campaigns c LEFT JOIN locations l ON l.id = c.location_id
              WHERE c.status = 'active'
                AND (c.start_date IS NULL OR c.start_date <= CURDATE())
@@ -108,6 +109,30 @@ class Campaign
              ORDER BY m.business_name",
             [$campaignId]
         );
+    }
+
+    /** True when the campaign ends within the next $days days (today counts). */
+    public static function endingSoon(array $campaign, int $days = 7): bool
+    {
+        if (empty($campaign['end_date'])) {
+            return false;
+        }
+        $end = strtotime((string) $campaign['end_date'] . ' 23:59:59');
+        $now = time();
+        return $end >= $now && $end <= $now + $days * 86400;
+    }
+
+    /** Vouchers still available, or null when the campaign has no claim limit. */
+    public static function remaining(array $campaign): ?int
+    {
+        $limit = (int) ($campaign['claim_limit'] ?? 0);
+        if ($limit <= 0) {
+            return null;
+        }
+        $claimed = array_key_exists('claimed_count', $campaign)
+            ? (int) $campaign['claimed_count']
+            : Voucher::countForCampaign((int) $campaign['id']);
+        return max(0, $limit - $claimed);
     }
 
     public static function claimable(array $campaign): bool

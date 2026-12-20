@@ -5,6 +5,8 @@ use App\Controllers as C;
 
 // ─── Health check (for Hostinger / uptime monitors) ───────────────────────
 $router->get('/healthz', [C\HomeController::class, 'health']);
+$router->get('/sitemap.xml', [C\HomeController::class, 'sitemap']);
+$router->get('/robots.txt',  [C\HomeController::class, 'robots']);
 
 // ─── Public ────────────────────────────────────────────────────────────────
 $router->get('/',                          [C\HomeController::class, 'index']);
@@ -64,9 +66,11 @@ $router->group(['auth.merchant'], function (\App\Core\Router $r) {
     $r->post('/merchant/subscription/pay', [C\Merchant\SubscriptionController::class, 'pay'], ['csrf']);
 
     $r->get('/merchant/scanner',           [C\Merchant\ScannerController::class, 'index']);
+    $r->post('/merchant/scanner/check',    [C\Merchant\ScannerController::class, 'check'], ['csrf']);
     $r->post('/merchant/scanner/redeem',   [C\Merchant\ScannerController::class, 'redeem'], ['csrf']);
 
     $r->get('/merchant/redemptions',       [C\Merchant\RedemptionController::class, 'index']);
+    $r->get('/merchant/redemptions/export', [C\Merchant\RedemptionController::class, 'export']);
 
     $r->get('/merchant/marketing',         [C\Merchant\MarketingController::class, 'index']);
     $r->get('/merchant/marketing/poster/{campaign}', [C\Merchant\MarketingController::class, 'poster']);

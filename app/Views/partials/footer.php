@@ -14,7 +14,7 @@
 <?= (new \App\Core\View())->partial('footer_block') ?>
 <?= (new \App\Core\View())->partial('mobile_nav') ?>
 <?= \App\Core\View::popScripts() ?>
-<script src="<?= e(asset('js/app.js')) ?>"></script>
+<script src="<?= e(asset('js/app.js')) ?>?v=<?= (int) @filemtime(SLV_ROOT . '/public/assets/js/app.js') ?>"></script>
 <script>window.SLV_PWA_TEXT = <?= json_encode([
     'title'   => __('pwa.install_title'),
     'sub'     => __('pwa.install_sub'),
