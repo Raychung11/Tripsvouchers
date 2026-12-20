@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
+use App\Core\Audit;
 use App\Core\Controller;
 use App\Core\Database;
 use App\Core\Upload;
@@ -12,6 +13,9 @@ use App\Models\Merchant;
 
 class CampaignController extends Controller
 {
+    private const TYPES    = ['cash', 'discount', 'free_gift', 'b1f1', 'experience', 'tourism', 'festival'];
+    private const STATUSES = ['draft', 'active', 'paused', 'ended'];
+
     public function index(array $params): void
     {
         $this->render('admin/campaigns/index', [
@@ -32,7 +36,7 @@ class CampaignController extends Controller
     public function store(array $params): void
     {
         $data = $this->collect();
-        $errors = $this->validate(['campaign_name' => 'required', 'voucher_value' => 'required|numeric'], $data);
+        $errors = $this->check($data);
         if ($errors) {
             flash('errors', $errors);
             flash_input($data);
@@ -57,7 +61,8 @@ class CampaignController extends Controller
              $data['voucher_type'], $data['voucher_value'], $data['start_date'] ?: null, $data['end_date'] ?: null,
              $data['banner_image'] ?: null, (int) $data['claim_limit'], $data['terms'] ?: null, $data['status']]
         );
-        flash('success', __('admin.save'));
+        Audit::log('campaign.create', 'campaign', (int) $id, ['name' => $data['campaign_name'], 'status' => $data['status']]);
+        flash('success', __('adm.saved'));
         redirect('/admin/campaigns/' . $id);
     }
 
@@ -69,7 +74,7 @@ class CampaignController extends Controller
         $available = Database::all(
             'SELECT m.id, m.business_name FROM merchants m
              WHERE m.status = "active" AND m.id NOT IN (
-                SELECT merchant_id FROM campaign_merchants WHERE campaign_id = ?
+                SELECT merchant_id FROM campaign_merchants WHERE campaign_id = ? AND status = "active"
              ) ORDER BY m.business_name',
             [$campaign['id']]
         );
@@ -101,7 +106,14 @@ class CampaignController extends Controller
     {
         $id = (int) $params['id'];
         $existing = Campaign::find($id);
+        if (!$existing) { http_response_code(404); $this->render('errors/404', ['title' => 'Not found']); return; }
         $data = $this->collect();
+        $errors = $this->check($data);
+        if ($errors) {
+            flash('errors', $errors);
+            flash_input($data);
+            redirect('/admin/campaigns/' . $id . '/edit');
+        }
         try {
             $uploaded = Upload::imageOrNull($_FILES['banner_file'] ?? null, 'campaigns');
             if ($uploaded) {
@@ -129,7 +141,14 @@ class CampaignController extends Controller
              $data['voucher_type'], $data['voucher_value'], $data['start_date'] ?: null, $data['end_date'] ?: null,
              $data['banner_image'] ?: null, (int) $data['claim_limit'], $data['terms'] ?: null, $data['status'], $id]
         );
-        flash('success', __('admin.save'));
+        $changed = [];
+        foreach (['campaign_name', 'voucher_type', 'voucher_value', 'start_date', 'end_date', 'claim_limit', 'status', 'location_id'] as $k) {
+            if ((string) ($existing[$k] ?? '') !== (string) $data[$k] && !(is_numeric($existing[$k] ?? null) && (float) $existing[$k] == (float) $data[$k])) {
+                $changed[$k] = $data[$k];
+            }
+        }
+        Audit::log('campaign.edit', 'campaign', $id, ['changed' => $changed]);
+        flash('success', __('adm.saved'));
         redirect('/admin/campaigns/' . $id);
     }
 
@@ -137,16 +156,53 @@ class CampaignController extends Controller
     {
         $campaignId = (int) $params['id'];
         $merchantId = (int) $this->input('merchant_id', 0);
-        if ($merchantId > 0) {
+        if ($merchantId > 0 && Campaign::find($campaignId) && Merchant::find($merchantId)) {
             Database::run(
                 'INSERT INTO campaign_merchants (campaign_id, merchant_id, status)
                  VALUES (?, ?, "active")
                  ON DUPLICATE KEY UPDATE status = "active"',
                 [$campaignId, $merchantId]
             );
+            Audit::log('campaign.add_merchant', 'campaign', $campaignId, ['merchant_id' => $merchantId]);
+            flash('success', __('adm.saved'));
         }
-        flash('success', __('admin.save'));
         redirect('/admin/campaigns/' . $campaignId);
+    }
+
+    /** Take a merchant out of a campaign. Vouchers already redeemed there stay on record. */
+    public function removeMerchant(array $params): void
+    {
+        $campaignId = (int) $params['id'];
+        $merchantId = (int) $params['mid'];
+        $n = Database::run(
+            'UPDATE campaign_merchants SET status = "removed" WHERE campaign_id = ? AND merchant_id = ? AND status <> "removed"',
+            [$campaignId, $merchantId]
+        )->rowCount();
+        if ($n > 0) {
+            Audit::log('campaign.remove_merchant', 'campaign', $campaignId, ['merchant_id' => $merchantId]);
+            flash('success', __('adm.merchant_removed'));
+        }
+        redirect('/admin/campaigns/' . $campaignId);
+    }
+
+    private function check(array $data): array
+    {
+        $errors = $this->validate(['campaign_name' => 'required', 'voucher_value' => 'required|numeric|gte:0'], $data);
+        if (!in_array($data['voucher_type'], self::TYPES, true) || !in_array($data['status'], self::STATUSES, true)) {
+            $errors['voucher_type'][] = __('adm.invalid_choice');
+        }
+        foreach (['start_date', 'end_date'] as $k) {
+            if ($data[$k] !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $data[$k])) {
+                $errors[$k][] = __('adm.bad_date');
+            }
+        }
+        if ($data['start_date'] !== '' && $data['end_date'] !== '' && $data['end_date'] < $data['start_date']) {
+            $errors['end_date'][] = __('adm.end_before_start');
+        }
+        if ((int) $data['claim_limit'] < 0) {
+            $errors['claim_limit'][] = __('adm.invalid_choice');
+        }
+        return $errors;
     }
 
     private function collect(): array

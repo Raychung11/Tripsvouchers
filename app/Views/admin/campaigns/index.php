@@ -13,35 +13,35 @@
 </style>
 <div class="flex-between">
   <h1 class="mt-0"><?= e(__('admin.campaigns')) ?></h1>
-  <a href="<?= e(url('/admin/campaigns/create')) ?>" class="btn btn-primary">+ <?= e(__('admin.create')) ?></a>
+  <?php if (admin_can_write()): ?>
+    <a href="<?= e(url('/admin/campaigns/create')) ?>" class="btn btn-primary">+ <?= e(__('admin.create')) ?></a>
+  <?php endif; ?>
 </div>
 <div class="card">
-  <div class="table-wrap"><table class="table">
-    <thead><tr><th></th><th>Name</th><th>Location</th><th>Type</th><th>Value</th><th>Period</th><th>Status</th><th></th></tr></thead>
+  <div class="table-wrap"><table class="table adm-stack">
+    <thead><tr><th></th><th><?= e(__('adm.col.name')) ?></th><th><?= e(__('adm.col.location')) ?></th><th><?= e(__('adm.col.type')) ?></th><th><?= e(__('adm.col.value')) ?></th><th><?= e(__('adm.col.period')) ?></th><th><?= e(__('adm.col.status')) ?></th><th></th></tr></thead>
     <tbody>
       <?php foreach ($rows as $c): ?>
         <tr>
-          <td>
+          <td class="adm-thumb-cell">
             <?php if (!empty($c['banner_image'])): ?>
               <span class="cmp-thumb" style="background-image: url('<?= e(asset_or_upload($c['banner_image'])) ?>');"></span>
             <?php else: ?>
               <span class="cmp-thumb fallback"></span>
             <?php endif; ?>
           </td>
-          <td><strong><?= e($c['campaign_name']) ?></strong>
+          <td data-label="<?= e(__('adm.col.name')) ?>"><strong><?= e($c['campaign_name']) ?></strong>
             <div class="text-muted font-mono" style="font-size:.75rem;"><?= e($c['slug']) ?></div></td>
-          <td><?= e($c['location_name'] ?? '—') ?></td>
-          <td><?= e(__('campaign.types.' . $c['voucher_type'])) ?></td>
-          <td><?= e(rm($c['voucher_value'])) ?></td>
-          <td><?= e($c['start_date'] ?: '—') ?> → <?= e($c['end_date'] ?: '—') ?></td>
-          <td>
-            <span class="pill <?= $c['status'] === 'active' ? 'pill-success' : ($c['status'] === 'ended' ? 'pill-danger' : 'pill-warning') ?>">
-              <?= e($c['status']) ?>
-            </span>
-          </td>
-          <td>
-            <a class="btn btn-outline btn-sm" href="<?= e(url('/admin/campaigns/' . $c['id'])) ?>">View</a>
-            <a class="btn btn-sm" href="<?= e(url('/admin/campaigns/' . $c['id'] . '/edit')) ?>"><?= e(__('admin.edit')) ?></a>
+          <td data-label="<?= e(__('adm.col.location')) ?>"><?= e($c['location_name'] ?? '—') ?></td>
+          <td data-label="<?= e(__('adm.col.type')) ?>"><?= e(__('campaign.types.' . $c['voucher_type'])) ?></td>
+          <td data-label="<?= e(__('adm.col.value')) ?>"><?= e(rm($c['voucher_value'])) ?></td>
+          <td data-label="<?= e(__('adm.col.period')) ?>"><?= e($c['start_date'] ?: '—') ?> → <?= e($c['end_date'] ?: '—') ?></td>
+          <td data-label="<?= e(__('adm.col.status')) ?>"><?= status_pill($c['status']) ?></td>
+          <td class="adm-actions">
+            <a class="btn btn-outline btn-sm" href="<?= e(url('/admin/campaigns/' . $c['id'])) ?>"><?= e(__('adm.view')) ?></a>
+            <?php if (admin_can_write()): ?>
+              <a class="btn btn-sm" href="<?= e(url('/admin/campaigns/' . $c['id'] . '/edit')) ?>"><?= e(__('admin.edit')) ?></a>
+            <?php endif; ?>
           </td>
         </tr>
       <?php endforeach; ?>

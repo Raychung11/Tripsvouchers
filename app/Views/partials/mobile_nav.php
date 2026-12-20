@@ -41,10 +41,16 @@ if ($role === 'admin' || $role === 'gov') {
         ['url' => '/admin/locations',   'label' => __('admin.locations')],
         ['url' => '/admin/vouchers',    'label' => __('admin.vouchers')],
         ['url' => '/admin/redemptions', 'label' => __('admin.redemptions')],
+        ['url' => '/admin/payments',    'label' => __('adm.payments')],
         ['url' => '/admin/wallet',      'label' => __('admin.wallet')],
         ['url' => '/admin/meta',        'label' => __('admin.meta.nav')],
-        ['url' => '/admin/site',        'label' => __('admin.site_settings')],
     ];
+    if ($role === 'admin') {
+        $more[] = ['url' => '/admin/site',     'label' => __('admin.site_settings')];
+        $more[] = ['url' => '/admin/staff',    'label' => __('adm.staff')];
+        $more[] = ['url' => '/admin/activity', 'label' => __('adm.activity')];
+    }
+    $more[] = ['url' => '/admin/account', 'label' => __('adm.my_account')];
     $logoutUrl = '/admin/logout';
 } elseif ($role === 'merchant') {
     $tabs = [
@@ -76,7 +82,6 @@ if ($role === 'admin' || $role === 'gov') {
         ['url' => '/privacy',       'label' => __('footer.link_privacy')],
         ['url' => '/terms',         'label' => __('footer.link_terms')],
         ['url' => '/merchant/login','label' => __('merchant.login_title')],
-        ['url' => '/admin/login',   'label' => __('admin.login_title')],
     ];
     // Visitor "logout" — only show when /my session is active
     $logoutUrl = !empty($_SESSION['visitor_phone_last9']) ? '/my/logout' : null;
