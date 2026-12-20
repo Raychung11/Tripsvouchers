@@ -190,7 +190,9 @@ class ChatController extends Controller
         if ($travel) {
             $travelNote = 'The visitor is asking how to get somewhere. Answer that FIRST, before any vouchers: '
                 . 'say where the place is, roughly how far it is from Kuala Terengganu, and the practical ways to get there '
-                . '(car, bus, boat, flight as fits). A "Get directions" Google Maps button is shown under your reply, so mention it instead of writing links. '
+                . '(car, bus, boat, flight as fits). A Google Maps button labelled "' . __('chat.open_maps') . '" is shown under your reply. '
+                . 'Mention it instead of writing links: use that exact label if you are replying in the same language as the label, '
+                . 'otherwise call it "the Google Maps button below" in the language of your reply. Do not invent another name for it. '
                 . 'Facts you can rely on: ' . json_encode($travel['facts'], JSON_UNESCAPED_UNICODE) . '. '
                 . 'Distances are straight-line; say the road trip is longer. Do not invent bus times, fares or ferry schedules. ';
         }
