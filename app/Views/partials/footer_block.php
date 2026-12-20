@@ -38,6 +38,7 @@ $social = $company['social'] ?? [];
 .footer-brand-row .brand-logo { width: 36px; height: 36px; border-radius: 10px;
   background: linear-gradient(135deg, #0D47A1, #66BB6A);
   color: #fff; display: grid; place-items: center; font-weight: 800; font-size: .85rem; }
+.footer-brand-row .brand-logo.has-img { background: none; overflow: hidden; }
 .footer-brand-row strong { font-size: 1.05rem; color: #fff; }
 .footer-tagline { color: #94a3b8; line-height: 1.55; margin: 0;
   max-width: 360px; font-size: .9rem; }
@@ -101,7 +102,7 @@ $social = $company['social'] ?? [];
       <!-- Brand column -->
       <div class="footer-brand">
         <a href="<?= e(url('/')) ?>" class="footer-brand-row">
-          <span class="brand-logo">SLV</span>
+          <span class="brand-logo has-img"><img src="<?= e(asset('img/icon.svg')) ?>?v=2" alt="" width="36" height="36"></span>
           <strong><?= e(__('app.name')) ?></strong>
         </a>
         <p class="footer-tagline"><?= e(__('footer.tagline')) ?></p>

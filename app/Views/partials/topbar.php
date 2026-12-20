@@ -14,7 +14,7 @@ $backUrl = urlencode($_SERVER['REQUEST_URI'] ?? '/');
 <header class="topbar">
   <div class="topbar-inner">
     <a href="<?= e(url('/')) ?>" class="brand">
-      <span class="brand-logo">SLV</span>
+      <span class="brand-logo has-img"><img src="<?= e(asset('img/icon.svg')) ?>?v=2" alt="" width="38" height="38"></span>
       <span class="hide-sm"><?= e(__('app.name')) ?></span>
     </a>
     <nav>

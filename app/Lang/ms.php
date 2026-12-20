@@ -2,7 +2,7 @@
 
 return [
     'app' => [
-        'name'        => 'SLV Voucher Goodie',
+        'name'        => 'Voucher Goodie',
         'tagline'     => 'Ekosistem Baucar Pelancongan & Pengaktifan Peniaga AI',
         'positioning' => 'SLV menjadikan kempen pelancongan ekosistem penglibatan pengunjung berkuasa AI yang boleh diukur.',
     ],
@@ -669,7 +669,7 @@ return [
         'privacy_p5'     => 'Anda boleh mengakses, membetulkan, menarik balik persetujuan atau memohon penghapusan data peribadi melalui emel ke :email. Kami akan respons dalam 21 hari.',
 
         'terms_title'    => 'Terma Perkhidmatan',
-        'terms_intro'    => 'Terma ini mengawal penggunaan platform SLV Voucher Goodie. Dengan menuntut baucar atau mendaftar sebagai peniaga, anda bersetuju dengan terma ini.',
+        'terms_intro'    => 'Terma ini mengawal penggunaan platform Voucher Goodie. Dengan menuntut baucar atau mendaftar sebagai peniaga, anda bersetuju dengan terma ini.',
         'terms_h1'       => '1. Baucar',
         'terms_p1'       => 'Baucar dikeluarkan serta-merta apabila dituntut dan sah hanya di peniaga peserta dalam tempoh kempen yang tertera pada baucar. Baucar tidak boleh ditukar tunai dan satu kali guna kecuali dinyatakan lain.',
         'terms_h2'       => '2. Langganan peniaga',
@@ -759,7 +759,7 @@ return [
         'help_title'             => 'Perlukan bantuan?',
         'faq'                    => 'Soalan lazim',
         'chat_now'               => 'Sembang sekarang',
-        'footer_note'            => 'SLV Voucher Goodie · Baucar pelancongan untuk Terengganu',
+        'footer_note'            => 'Voucher Goodie · Baucar pelancongan untuk Terengganu',
         'all'                    => 'Semua',
         'no_match'               => 'Tiada baucar yang sepadan dengan carian anda.',
     ],

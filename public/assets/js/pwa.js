@@ -32,9 +32,9 @@
     bar.className = 'slv-install-banner';
     bar.innerHTML =
       '<div class="slv-install-inner">' +
-        '<img src="/assets/img/icon-192.png" alt="" class="slv-install-icon">' +
+        '<img src="/assets/img/icon-192.png?v=2" alt="" class="slv-install-icon">' +
         '<div class="slv-install-text">' +
-          '<div class="slv-install-title">Install SLV Tour Guide</div>' +
+          '<div class="slv-install-title">Install Voucher Goodie</div>' +
           '<div class="slv-install-sub">' + bodyHtml + '</div>' +
         '</div>' +
         (actionLabel ? '<button class="slv-install-btn" type="button">' + actionLabel + '</button>' : '') +
