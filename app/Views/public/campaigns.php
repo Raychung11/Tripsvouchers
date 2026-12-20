@@ -82,6 +82,7 @@ foreach ($campaigns as $c) {
     box-shadow: 0 3px 8px rgba(13,71,161,.20);
   }
 
+  .camp-badges { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 8px; }
   .camp-card.is-soon .camp-thumb { filter: grayscale(.6); opacity: .75; }
   .camp-cta.soon {
     background: #EEF2F7; color: var(--c-muted, #64748B); box-shadow: none;
@@ -153,6 +154,13 @@ foreach ($campaigns as $c) {
           <p class="camp-dates">
             <?= e(__('campaign.ends')) ?>: <?= e($c['end_date'] ?: '—') ?>
           </p>
+          <?php $left = \App\Models\Campaign::remaining($c); $soonEnd = \App\Models\Campaign::endingSoon($c); ?>
+          <?php if (!$soon && ($soonEnd || $left !== null)): ?>
+            <p class="camp-badges">
+              <?php if ($soonEnd): ?><span class="vg-badge hot">⏳ <?= e(__('ux.ending_soon')) ?></span><?php endif; ?>
+              <?php if ($left !== null): ?><span class="vg-badge"><?= e(__('ux.left', ['n' => $left, 'total' => (int) $c['claim_limit']])) ?></span><?php endif; ?>
+            </p>
+          <?php endif; ?>
           <?php if ($soon): ?>
             <span class="camp-cta soon"><?= e(__('campaign.coming_soon')) ?></span>
           <?php else: ?>

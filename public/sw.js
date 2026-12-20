@@ -4,7 +4,7 @@
 // Voucher pages a visitor has opened stay cached, and the QR library is served
 // from this site, so the voucher QR still shows at a counter with no signal.
 
-const CACHE = 'slv-tour-v4';
+const CACHE = 'slv-tour-v5';
 const SHELL = [
   '/',
   '/chat',

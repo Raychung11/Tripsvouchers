@@ -43,6 +43,14 @@
       </button>
     </form>
 
+    <div class="my-login-phone" data-phone-vouchers hidden
+         data-forget="<?= e(__('ux.forget')) ?>" data-expires="<?= e(__('ux.expires')) ?>"
+         data-base="<?= e(url('/voucher/')) ?>">
+      <h2 style="font-size:1.05rem; margin:20px 0 2px;">📱 <?= e(__('ux.on_this_phone')) ?></h2>
+      <p class="help" style="margin:0;"><?= e(__('ux.on_this_phone_hint')) ?></p>
+      <ul class="vg-phone-list"></ul>
+    </div>
+
     <div class="my-login-cta">
       <strong><?= e(__('visitor.no_voucher_yet')) ?></strong>
       <a href="<?= e(url('/campaigns')) ?>"><?= e(__('home.cta_browse')) ?> →</a>

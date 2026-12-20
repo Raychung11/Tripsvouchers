@@ -40,10 +40,10 @@ $min = (float) config('config.pricing.wallet_min', 100);
   <div class="stat success">
     <div class="stat-label"><?= e(__('admin.totals.redeemed')) ?></div>
     <div class="stat-value"><?= e((string) $stats['redeemed_total']) ?></div>
-    <div class="text-muted" style="font-size:.85rem;">today: <?= e((string) $stats['redeemed_today']) ?></div>
+    <div class="text-muted" style="font-size:.85rem;"><?= e(__('ux.today', ['n' => $stats['redeemed_today']])) ?></div>
   </div>
   <div class="stat">
-    <div class="stat-label">Total fees</div>
+    <div class="stat-label"><?= e(__('ux.total_fees')) ?></div>
     <div class="stat-value"><?= e(rm($stats['fees_total'])) ?></div>
   </div>
   <div class="stat">
@@ -51,6 +51,21 @@ $min = (float) config('config.pricing.wallet_min', 100);
     <div class="stat-value"><?= e((string) $stats['campaigns']) ?></div>
   </div>
 </div>
+
+<?php if (!empty($weeks)): $max = max(1, max(array_column($weeks, 'count'))); ?>
+  <div class="card mt-3">
+    <h3 class="mt-0"><?= e(__('ux.weekly_chart')) ?></h3>
+    <div class="vg-chart">
+      <?php foreach ($weeks as $w): ?>
+        <div class="vg-chart-col">
+          <span class="vg-chart-n"><?= (int) $w['count'] ?></span>
+          <span class="vg-chart-bar" style="height:<?= (int) round($w['count'] / $max * 80) ?>%;"></span>
+          <span class="vg-chart-l"><?= e(__('ux.week_of', ['d' => date('j/n', strtotime($w['start']))])) ?></span>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+<?php endif; ?>
 
 <div class="grid grid-2 mt-3">
   <a class="btn btn-primary btn-lg" href="<?= e(url('/merchant/scanner')) ?>">

@@ -45,7 +45,22 @@ class DashboardController extends Controller
             [$merchant['id']]
         );
 
+        // Redemptions per 7-day window for the last 4 weeks (oldest first).
+        $weeks = [];
+        for ($i = 3; $i >= 0; $i--) {
+            $start = date('Y-m-d', strtotime('-' . ($i * 7 + 6) . ' days'));
+            $end   = date('Y-m-d', strtotime('-' . ($i * 7) . ' days'));
+            $weeks[] = [
+                'start' => $start,
+                'count' => (int) Database::value(
+                    'SELECT COUNT(*) FROM redemptions WHERE merchant_id = ? AND redeemed_at BETWEEN ? AND ?',
+                    [$merchant['id'], $start . ' 00:00:00', $end . ' 23:59:59']
+                ),
+            ];
+        }
+
         $this->render('merchant/dashboard', [
+            'weeks'    => $weeks,
             'title'    => __('merchant.dashboard'),
             'merchant' => $merchant,
             'stats'    => $stats,

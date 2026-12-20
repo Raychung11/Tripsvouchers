@@ -77,6 +77,17 @@ class HomeController extends Controller
         $this->render('public/home', [
             'title'     => __('app.tagline'),
             'campaigns' => $campaigns,
+            'json_ld'   => [
+                '@context'        => 'https://schema.org',
+                '@type'           => 'WebSite',
+                'name'            => 'Voucher Goodie',
+                'url'             => url('/'),
+                'potentialAction' => [
+                    '@type'       => 'SearchAction',
+                    'target'      => url('/campaigns') . '?q={search_term_string}',
+                    'query-input' => 'required name=search_term_string',
+                ],
+            ],
         ]);
     }
 
@@ -84,7 +95,8 @@ class HomeController extends Controller
     {
         Merchant::expireLapsedSubscriptions();
         $this->render('public/campaigns', [
-            'title'     => __('campaign.list_title'),
+            'title'       => __('campaign.list_title'),
+            'description' => __('ux.campaigns_desc'),
             'campaigns' => Campaign::active(),
             'locations' => Location::active(),
         ]);
@@ -106,6 +118,9 @@ class HomeController extends Controller
         Merchant::expireLapsedSubscriptions();
         $this->render('public/campaign', [
             'title'       => $campaign['campaign_name'],
+            'description' => rm($campaign['voucher_value']) . ' · ' . ($campaign['description'] ?? ''),
+            'og_image'    => $campaign['banner_image'] ?: null,
+            'json_ld'     => self::offerLd($campaign),
             'campaign'    => $campaign,
             'merchants'   => Campaign::publicMerchants((int) $campaign['id']),
             'claimable'   => Campaign::claimable($campaign),
@@ -116,7 +131,8 @@ class HomeController extends Controller
     public function merchants(array $params): void
     {
         $this->render('public/merchants', [
-            'title'     => __('nav.merchants'),
+            'title'       => __('nav.merchants'),
+            'description' => __('ux.merchants_desc'),
             'merchants' => Merchant::publicListing(),
         ]);
     }
@@ -132,10 +148,96 @@ class HomeController extends Controller
             return;
         }
         $this->render('public/merchant_show', [
-            'title'     => $merchant['business_name'],
+            'title'       => $merchant['business_name'],
+            'description' => __('merchant.category_options.' . $merchant['category']) . ' · ' . ($merchant['address'] ?? ''),
+            'og_image'    => $merchant['logo'] ?: null,
+            'json_ld'     => self::shopLd($merchant),
             'merchant'  => $merchant,
             'campaigns' => Merchant::publicCampaigns($id),
         ]);
+    }
+
+    /** /sitemap.xml — public pages, running campaigns and shop pages. */
+    public function sitemap(array $params): void
+    {
+        Merchant::expireLapsedSubscriptions();
+        $urls = [];
+        foreach (['/', '/campaigns', '/merchants', '/chat', '/about', '/for-merchants', '/contact', '/privacy', '/terms'] as $p) {
+            $urls[] = ['loc' => url($p), 'lastmod' => null];
+        }
+        foreach (Campaign::active() as $c) {
+            $urls[] = ['loc' => url('/campaigns/' . $c['id']), 'lastmod' => $c['updated_at'] ?? null];
+        }
+        foreach (Merchant::publicListing() as $m) {
+            $urls[] = ['loc' => Merchant::pageUrl($m), 'lastmod' => $m['updated_at'] ?? null];
+        }
+        header('Content-Type: application/xml; charset=utf-8');
+        echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+        echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
+        foreach ($urls as $u) {
+            echo "  <url>\n    <loc>" . htmlspecialchars($u['loc'], ENT_XML1) . "</loc>\n";
+            if (!empty($u['lastmod']) && ($t = strtotime((string) $u['lastmod']))) {
+                echo '    <lastmod>' . date('Y-m-d', $t) . "</lastmod>\n";
+            }
+            foreach (['ms', 'en', 'zh'] as $l) {
+                echo '    <xhtml:link rel="alternate" hreflang="' . $l . '" href="'
+                    . htmlspecialchars($u['loc'] . '?lang=' . $l, ENT_XML1) . "\"/>\n";
+            }
+            echo "  </url>\n";
+        }
+        echo "</urlset>\n";
+    }
+
+    /** /robots.txt — keep personal and signed-in pages out of search. */
+    public function robots(array $params): void
+    {
+        header('Content-Type: text/plain; charset=utf-8');
+        echo "User-agent: *\n";
+        foreach (['/admin', '/merchant/', '/claim/', '/voucher/', '/redeem', '/my', '/billplz/', '/lang/', '/chat/message'] as $p) {
+            echo 'Disallow: ' . $p . "\n";
+        }
+        echo "\nSitemap: " . url('/sitemap.xml') . "\n";
+    }
+
+    private static function offerLd(array $c): array
+    {
+        $ld = [
+            '@context'      => 'https://schema.org',
+            '@type'         => 'Offer',
+            'name'          => $c['campaign_name'],
+            'description'   => (string) ($c['description'] ?? ''),
+            'url'           => url('/campaigns/' . $c['id']),
+            'price'         => '0',
+            'priceCurrency' => 'MYR',
+            'category'      => __('campaign.types.' . $c['voucher_type']),
+            'areaServed'    => trim(($c['location_name'] ?? '') . ', ' . ($c['location_state'] ?? 'Terengganu'), ', '),
+            'seller'        => ['@type' => 'Organization', 'name' => 'Voucher Goodie'],
+        ];
+        if (!empty($c['start_date'])) $ld['validFrom'] = $c['start_date'];
+        if (!empty($c['end_date']))   $ld['validThrough'] = $c['end_date'];
+        if (!empty($c['banner_image'])) $ld['image'] = asset_or_upload($c['banner_image']);
+        return $ld;
+    }
+
+    private static function shopLd(array $m): array
+    {
+        $ld = [
+            '@context' => 'https://schema.org',
+            '@type'    => 'LocalBusiness',
+            'name'     => $m['business_name'],
+            'url'      => Merchant::pageUrl($m),
+        ];
+        if (!empty($m['address'])) {
+            $ld['address'] = [
+                '@type'           => 'PostalAddress',
+                'streetAddress'   => $m['address'],
+                'addressRegion'   => $m['location_state'] ?: 'Terengganu',
+                'addressCountry'  => 'MY',
+            ];
+        }
+        if ($maps = Merchant::mapsUrl($m)) $ld['hasMap'] = $maps;
+        if (!empty($m['logo'])) $ld['image'] = asset_or_upload($m['logo']);
+        return $ld;
     }
 
     public function about(array $params): void

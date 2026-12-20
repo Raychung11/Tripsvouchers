@@ -31,6 +31,12 @@ $pillClass = match ($voucher['status']) {
     <?php endif; ?>
 
     <div class="voucher-code"><?= e($voucher['voucher_code']) ?></div>
+    <span hidden data-remember-voucher
+          data-code="<?= e($voucher['voucher_code']) ?>"
+          data-title="<?= e($campaign['campaign_name'] ?? '') ?>"
+          data-value="<?= e(rm($campaign['voucher_value'] ?? 0)) ?>"
+          data-expires="<?= e(!empty($voucher['expired_at']) ? date('Y-m-d', strtotime((string) $voucher['expired_at'])) : '') ?>"
+          data-status="<?= e($voucher['status']) ?>"></span>
 
     <div class="grid grid-2 mt-2" style="font-size:.9rem;">
       <div><strong><?= e(__('voucher.code')) ?>:</strong><br><span class="font-mono"><?= e($voucher['voucher_code']) ?></span></div>
@@ -38,7 +44,7 @@ $pillClass = match ($voucher['status']) {
     </div>
 
     <div class="flex gap-1 mt-2">
-      <button class="btn btn-outline btn-block" data-share="<?= e(url('/voucher/' . $voucher['voucher_code'])) ?>" data-share-title="<?= e($campaign['campaign_name'] ?? '') ?>">
+      <button class="btn btn-outline btn-block" data-share="<?= e(url('/voucher/' . $voucher['voucher_code'])) ?>" data-share-title="<?= e($campaign['campaign_name'] ?? '') ?>" data-share-done="<?= e(__('ux.copied')) ?>">
         <?= e(__('voucher.share')) ?>
       </button>
     </div>

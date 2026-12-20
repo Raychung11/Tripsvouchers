@@ -1,4 +1,5 @@
 <?php /** @var array $campaign */ /** @var array $merchants */ /** @var bool $claimable */ /** @var bool $coming_soon */
+use App\Models\Campaign;
 use App\Models\Merchant; ?>
 <?php
 $bannerImg  = $campaign['banner_image'] ?? null;
@@ -13,6 +14,13 @@ if ($bannerImg) {
     <h1 style="margin:.4em 0 .2em;"><?= e($campaign['campaign_name']) ?></h1>
     <p style="margin:0; opacity:.9;">📍 <?= e($campaign['location_name'] ?? '') ?> · <?= e($campaign['location_state'] ?? '') ?></p>
     <p class="font-bold" style="font-size:1.6rem; margin: 16px 0 0;"><?= e(rm($campaign['voucher_value'])) ?></p>
+    <?php $left = Campaign::remaining($campaign); $soonEnd = Campaign::endingSoon($campaign); ?>
+    <?php if (empty($coming_soon) && ($soonEnd || $left !== null)): ?>
+      <p class="camp-badges" style="margin-top:10px;">
+        <?php if ($soonEnd): ?><span class="vg-badge hot">⏳ <?= e(__('ux.ending_soon')) ?></span><?php endif; ?>
+        <?php if ($left !== null): ?><span class="vg-badge on-dark"><?= e(__('ux.left', ['n' => $left, 'total' => (int) $campaign['claim_limit']])) ?></span><?php endif; ?>
+      </p>
+    <?php endif; ?>
   </div>
   <div style="padding:20px;">
     <p><?= nl2br(e($campaign['description'] ?? '')) ?></p>
@@ -32,6 +40,16 @@ if ($bannerImg) {
     <?php else: ?>
       <div class="alert alert-warning"><?= e(__('claim.closed')) ?></div>
     <?php endif; ?>
+    <?php
+      $shareUrl  = url('/campaigns/' . $campaign['id']);
+      $shareText = __('ux.share_text') . ' ' . $campaign['campaign_name'] . ' (' . rm($campaign['voucher_value']) . ')';
+    ?>
+    <div class="vg-share">
+      <span class="vg-share-label"><?= e(__('ux.share')) ?></span>
+      <a class="shop-dir-btn wa" href="<?= e('https://wa.me/?text=' . rawurlencode($shareText . ' ' . $shareUrl)) ?>" target="_blank" rel="noopener">💬 WhatsApp</a>
+      <a class="shop-dir-btn" href="<?= e('https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode($shareUrl)) ?>" target="_blank" rel="noopener">Facebook</a>
+      <button type="button" class="shop-dir-btn ghost" data-share="<?= e($shareUrl) ?>" data-share-title="<?= e($campaign['campaign_name']) ?>" data-share-done="<?= e(__('ux.copied')) ?>" data-share-mode="copy">🔗 <?= e(__('ux.copy_link')) ?></button>
+    </div>
   </div>
 </article>
 

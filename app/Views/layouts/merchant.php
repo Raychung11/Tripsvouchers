@@ -41,6 +41,6 @@ $active = fn (string $p) => str_starts_with($path, $p) ? 'active' : '';
   </div>
   <?= (new \App\Core\View())->partial('mobile_nav') ?>
   <?= \App\Core\View::popScripts() ?>
-  <script src="<?= e(asset('js/app.js')) ?>"></script>
+  <script src="<?= e(asset('js/app.js')) ?>?v=<?= (int) @filemtime(SLV_ROOT . '/public/assets/js/app.js') ?>"></script>
 </body>
 </html>
