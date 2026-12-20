@@ -46,7 +46,7 @@ $_bodyClass  = 'ui-w' . (rtrim($_reqPath, '/') === '' ? ' page-home' : '');
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/img/apple-touch-icon.png?v=2">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="SLV Tour">
+  <meta name="apple-mobile-web-app-title" content="Voucher Goodie">
   <meta name="mobile-web-app-capable" content="yes">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">

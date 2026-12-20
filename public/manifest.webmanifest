@@ -1,6 +1,6 @@
 {
-  "name": "SLV Tour Guide — Terengganu",
-  "short_name": "SLV Tour",
+  "name": "Voucher Goodie — Terengganu",
+  "short_name": "Voucher Goodie",
   "description": "Discover Terengganu with an AI tour guide, tourism vouchers, and merchant deals.",
   "start_url": "/chat?utm_source=pwa",
   "scope": "/",
