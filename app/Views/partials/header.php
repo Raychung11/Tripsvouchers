@@ -50,7 +50,10 @@ $_noindex  = (bool) preg_match('#^/(claim|voucher|redeem|my|merchant|admin|billp
 $_pagePath = $_reqPath === '/' ? '/' : rtrim($_reqPath, '/');
 $_pageUrl  = url($_pagePath);
 $_withLang = fn (string $code) => $_pageUrl . '?lang=' . $code;
-$_ogImage  = !empty($og_image) ? asset_or_upload((string) $og_image) : url('/assets/img/icon-512.png');
+// Default share picture: the Penyu turtle. A new file name (not icon-512.png)
+// so WhatsApp and Facebook fetch it fresh instead of the cached old SLV icon.
+$_ogDefault = empty($og_image);
+$_ogImage  = !$_ogDefault ? asset_or_upload((string) $og_image) : url('/assets/img/share-turtle-600.png');
 $_ogLocale = ['ms' => 'ms_MY', 'en' => 'en_MY', 'zh' => 'zh_MY'][$lang] ?? 'ms_MY';
 ?>
 <?php if ($_noindex): ?>
@@ -68,8 +71,15 @@ $_ogLocale = ['ms' => 'ms_MY', 'en' => 'en_MY', 'zh' => 'zh_MY'][$lang] ?? 'ms_M
   <meta property="og:description" content="<?= e($description) ?>">
   <meta property="og:url" content="<?= e($_noindex ? $_pageUrl : $_withLang($lang)) ?>">
   <meta property="og:image" content="<?= e($_ogImage) ?>">
+<?php if ($_ogDefault): ?>
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="600">
+  <meta property="og:image:height" content="600">
+<?php endif; ?>
+  <meta property="og:image:alt" content="Voucher Goodie">
+  <meta name="twitter:image" content="<?= e($_ogImage) ?>">
   <meta property="og:locale" content="<?= e($_ogLocale) ?>">
-  <meta name="twitter:card" content="<?= !empty($og_image) ? 'summary_large_image' : 'summary' ?>">
+  <meta name="twitter:card" content="<?= !$_ogDefault ? 'summary_large_image' : 'summary' ?>">
 <?php if (!empty($json_ld) && is_array($json_ld)): ?>
   <script type="application/ld+json"><?= json_encode($json_ld, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <?php endif; ?>
